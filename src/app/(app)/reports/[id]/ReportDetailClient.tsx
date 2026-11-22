@@ -12,7 +12,6 @@ import {
   MessageSquare,
   RotateCcw
 } from "lucide-react"
-import { AppHeader } from "@/components/AppHeader"
 import { StatusChip, type ReportStatusType } from "@/components/StatusChip"
 import { PriorityBadge } from "@/components/PriorityBadge"
 import { PhotoGallery } from "@/components/PhotoGallery"
@@ -93,9 +92,7 @@ export function ReportDetailClient({ reportId }: { reportId: string }) {
   const afterPhoto = report.photos.find((p) => p.kind === "AFTER") ?? null
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Back Link */}
         <div className="mb-4">
           <Button variant="ghost" size="sm" asChild className="gap-1.5 text-xs text-muted-foreground">
@@ -311,7 +308,6 @@ export function ReportDetailClient({ reportId }: { reportId: string }) {
             </Card>
           </div>
         </div>
-      </main>
     </div>
   )
 }

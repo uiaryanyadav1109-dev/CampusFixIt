@@ -16,7 +16,6 @@ import {
   Cell
 } from "recharts"
 import { ArrowLeft, Download } from "lucide-react"
-import { AppHeader } from "@/components/AppHeader"
 import { PageHeader } from "@/components/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card"
@@ -73,9 +72,7 @@ export default function AdminAnalyticsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-4">
           <Button variant="ghost" size="sm" asChild className="gap-1.5 text-xs text-muted-foreground">
             <Link href="/admin">
@@ -272,7 +269,6 @@ export default function AdminAnalyticsPage() {
             </CardContent>
           </Card>
         </div>
-      </main>
     </div>
   )
 }

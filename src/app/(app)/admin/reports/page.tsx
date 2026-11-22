@@ -10,7 +10,6 @@ import {
   X, 
   ArrowLeft
 } from "lucide-react"
-import { AppHeader } from "@/components/AppHeader"
 import { PageHeader } from "@/components/PageHeader"
 import { StatusChip, type ReportStatusType } from "@/components/StatusChip"
 import { PriorityBadge, type PriorityType } from "@/components/PriorityBadge"
@@ -88,9 +87,7 @@ export default function AdminReportsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-4">
           <Button variant="ghost" size="sm" asChild className="gap-1.5 text-xs text-muted-foreground">
             <Link href="/admin">
@@ -326,7 +323,6 @@ export default function AdminReportsPage() {
             </div>
           </div>
         )}
-      </main>
     </div>
   )
 }

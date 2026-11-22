@@ -3,7 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import { Search, Plus, FileText } from "lucide-react"
-import { AppHeader } from "@/components/AppHeader"
 import { PageHeader } from "@/components/PageHeader"
 import { ReportCard } from "@/components/ReportCard"
 import { StatusChip } from "@/components/StatusChip"
@@ -36,13 +35,11 @@ export default function MyReportsPage() {
   }, [searchQuery, statusFilter])
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <PageHeader
-          title="My Submitted Reports"
-          description="Track the status, timeline updates, and maintenance progress of your reported issues."
-        >
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <PageHeader
+        title="My Submitted Reports"
+        description="Track the status, timeline updates, and maintenance progress of your reported issues."
+      >
           <Button asChild className="gap-2">
             <Link href="/report/new">
               <Plus className="h-4 w-4" />
@@ -167,7 +164,6 @@ export default function MyReportsPage() {
             </div>
           </>
         )}
-      </main>
     </div>
   )
 }

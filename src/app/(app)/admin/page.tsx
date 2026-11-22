@@ -10,7 +10,6 @@ import {
   Search,
   AlertTriangle
 } from "lucide-react"
-import { AppHeader } from "@/components/AppHeader"
 import { PageHeader } from "@/components/PageHeader"
 import { StatusChip, type ReportStatusType } from "@/components/StatusChip"
 import { PriorityBadge, type PriorityType } from "@/components/PriorityBadge"
@@ -159,9 +158,7 @@ export default function AdminDashboardPage() {
   const resolvedCount = reports.filter((r) => r.status === "RESOLVED").length
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <PageHeader
           title="Campus Facilities Triage & Admin"
           description="Review submitted property damage, assign maintenance staff, and monitor department SLA performance."
@@ -505,7 +502,6 @@ export default function AdminDashboardPage() {
             </div>
           </div>
         )}
-      </main>
     </div>
   )
 }

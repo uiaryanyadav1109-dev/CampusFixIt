@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Select } from "@/components/ui/select"
 import { Card, CardContent } from "@/components/ui/card"
-import { AppHeader } from "@/components/AppHeader"
 import { PageHeader } from "@/components/PageHeader"
 import { StatusChip } from "@/components/StatusChip"
 import { PriorityBadge, type PriorityType } from "@/components/PriorityBadge"
@@ -123,9 +122,7 @@ export default function NewReportPage() {
 
   if (submittedTicket) {
     return (
-      <div className="min-h-screen bg-background">
-        <AppHeader />
-        <main className="mx-auto max-w-xl px-4 py-12 text-center">
+      <div className="mx-auto max-w-xl px-4 py-12 text-center">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/80 dark:text-emerald-400">
             <CheckCircle2 className="h-10 w-10" />
           </div>
@@ -169,19 +166,16 @@ export default function NewReportPage() {
               Report Another Issue
             </Button>
           </div>
-        </main>
-      </div>
+        </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader />
-      <main className="mx-auto max-w-2xl px-4 py-8">
-        <PageHeader
-          title="Report Campus Damage"
-          description="Submit property damage in under a minute so maintenance staff can resolve it."
-        />
+    <div className="mx-auto max-w-2xl px-4 py-8">
+      <PageHeader
+        title="Report Campus Damage"
+        description="Submit property damage in under a minute so maintenance staff can resolve it."
+      />
 
         {/* 4-Step Progress Indicator */}
         <nav aria-label="Submission Progress" className="my-6">
@@ -529,7 +523,6 @@ export default function NewReportPage() {
             </Button>
           )}
         </div>
-      </main>
     </div>
   )
 }
