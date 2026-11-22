@@ -1,35 +1,76 @@
 @import "tailwindcss";
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.55 0.22 255);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.55 0.22 255);
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --primary: #1D4ED8;
+  --primary-hover: #1E40AF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #0F172A;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --accent: #F1F5F9;
+  --accent-foreground: #0F172A;
+  --destructive: #B91C1C;
+  --destructive-foreground: #FFFFFF;
+  --success: #166534;
+  --success-foreground: #FFFFFF;
+  --warning: #92400E;
+  --warning-foreground: #FFFFFF;
+  --border: #CBD5E1;
+  --input: #CBD5E1;
+  --ring: #1D4ED8;
   --radius: 0.5rem;
 
-  /* Semantic status colors (docs/UI_GUIDELINES.md) */
-  --status-submitted: oklch(0.65 0.02 260);
-  --status-verified: oklch(0.55 0.2 250);
-  --status-assigned: oklch(0.5 0.22 275);
-  --status-in-progress: oklch(0.7 0.18 70);
-  --status-resolved: oklch(0.6 0.18 145);
-  --status-closed: oklch(0.35 0.02 260);
-  --status-rejected: oklch(0.55 0.22 25);
+  /* Semantic status colors */
+  --status-submitted: #64748B;
+  --status-verified: #1D4ED8;
+  --status-assigned: #4338CA;
+  --status-in-progress: #D97706;
+  --status-resolved: #166534;
+  --status-closed: #334155;
+  --status-rejected: #B91C1C;
+}
+
+.dark {
+  --background: #0F172A;
+  --foreground: #F8FAFC;
+  --card: #111827;
+  --card-foreground: #F8FAFC;
+  --popover: #111827;
+  --popover-foreground: #F8FAFC;
+  --primary: #93C5FD;
+  --primary-hover: #60A5FA;
+  --primary-foreground: #0F172A;
+  --secondary: #1E293B;
+  --secondary-foreground: #CBD5E1;
+  --muted: #1E293B;
+  --muted-foreground: #94A3B8;
+  --accent: #1E293B;
+  --accent-foreground: #F8FAFC;
+  --destructive: #FCA5A5;
+  --destructive-foreground: #7F1D1D;
+  --success: #86EFAC;
+  --success-foreground: #14532D;
+  --warning: #FCD34D;
+  --warning-foreground: #78350F;
+  --border: #334155;
+  --input: #334155;
+  --ring: #93C5FD;
+
+  /* Dark mode status tokens */
+  --status-submitted: #94A3B8;
+  --status-verified: #93C5FD;
+  --status-assigned: #A5B4FC;
+  --status-in-progress: #FCD34D;
+  --status-resolved: #86EFAC;
+  --status-closed: #64748B;
+  --status-rejected: #FCA5A5;
 }
 
 @theme inline {
@@ -60,4 +101,14 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
