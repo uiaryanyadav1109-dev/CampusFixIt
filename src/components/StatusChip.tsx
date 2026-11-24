@@ -38,12 +38,12 @@ const statusConfig: Record<
   VERIFIED: {
     label: "Verified",
     icon: CheckCircle2,
-    style: "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60",
+    style: "bg-[#26734D]/10 text-[#26734D] border-[#26734D]/25 dark:bg-[#70B58B]/15 dark:text-[#70B58B] dark:border-[#70B58B]/30",
   },
   ASSIGNED: {
     label: "Assigned",
     icon: UserCheck,
-    style: "bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60",
+    style: "bg-[#5685A5]/10 text-[#5685A5] border-[#5685A5]/25 dark:bg-[#85B7D6]/15 dark:text-[#85B7D6] dark:border-[#85B7D6]/30",
   },
   IN_PROGRESS: {
     label: "In Progress",

@@ -308,12 +308,12 @@ export default function StaffTasksPage() {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Pending Start
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5685A5]/10 text-[#5685A5] dark:bg-[#85B7D6]/15 dark:text-[#85B7D6]">
               <AlertCircle className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-indigo-700 dark:text-indigo-400">
+            <span className="text-3xl font-extrabold text-[#5685A5] dark:text-[#85B7D6]">
               {pendingStartCount}
             </span>
             <span className="text-xs text-muted-foreground">awaiting technician</span>

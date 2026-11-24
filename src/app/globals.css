@@ -2,130 +2,130 @@
 @import "tailwindcss";
 
 :root {
-  /* CampusFixIt SaaS Light Theme Palette */
-  --background: #F6F8FC;
-  --background-secondary: #EEF2F8;
-  --foreground: #172033;
+  /* CampusFixIt SaaS Forest Green & Warm Neutral Light Theme */
+  --background: #F7F8F4;
+  --background-secondary: #EEF1E9;
+  --foreground: #202923;
 
   --card: #FFFFFF;
-  --card-foreground: #172033;
+  --card-foreground: #202923;
   --card-elevated: #FFFFFF;
 
   --popover: #FFFFFF;
-  --popover-foreground: #172033;
+  --popover-foreground: #202923;
 
-  --primary: #3157D5;
-  --primary-hover: #2546B8;
+  --primary: #26734D;
+  --primary-hover: #1D5C3D;
   --primary-foreground: #FFFFFF;
 
-  --secondary: #EEF2F8;
-  --secondary-foreground: #172033;
-  --secondary-accent: #6476B8;
+  --secondary: #EEF1E9;
+  --secondary-foreground: #202923;
+  --secondary-accent: #A3B18A;
 
-  --muted: #EEF2F8;
-  --muted-foreground: #64748B;
-  --text-muted: #94A3B8;
+  --muted: #EEF1E9;
+  --muted-foreground: #68746B;
+  --text-muted: #8A978D;
 
-  --accent: #EEF2F8;
-  --accent-foreground: #172033;
+  --accent: #EEF1E9;
+  --accent-foreground: #202923;
 
-  --destructive: #D34D54;
+  --destructive: #CC514D;
   --destructive-foreground: #FFFFFF;
 
-  --success: #16835D;
+  --success: #26845A;
   --success-foreground: #FFFFFF;
 
-  --warning: #C18424;
+  --warning: #C18A32;
   --warning-foreground: #FFFFFF;
 
-  --info: #3478C8;
+  --info: #5685A5;
   --info-foreground: #FFFFFF;
 
-  --border: #E5EAF2;
-  --input: #E5EAF2;
-  --ring: #3157D5;
+  --border: #E1E7DE;
+  --input: #E1E7DE;
+  --ring: #26734D;
   --radius: 0.625rem;
 
   /* Status Tokens */
-  --status-submitted: #64748B;
-  --status-verified: #3157D5;
-  --status-assigned: #6476B8;
-  --status-in-progress: #C18424;
-  --status-resolved: #16835D;
-  --status-closed: #475569;
-  --status-rejected: #D34D54;
+  --status-submitted: #68746B;
+  --status-verified: #26734D;
+  --status-assigned: #5685A5;
+  --status-in-progress: #C18A32;
+  --status-resolved: #26845A;
+  --status-closed: #4A564D;
+  --status-rejected: #CC514D;
 
   /* Priority Tokens */
-  --priority-low: #64748B;
-  --priority-normal: #3478C8;
-  --priority-high: #C18424;
-  --priority-critical: #D34D54;
+  --priority-low: #68746B;
+  --priority-normal: #5685A5;
+  --priority-high: #C18A32;
+  --priority-critical: #CC514D;
 
   /* Soft Layered Shadows */
-  --shadow-subtle: 0 1px 2px 0 rgba(16, 24, 40, 0.04);
-  --shadow-card: 0 1px 3px 0 rgba(16, 24, 40, 0.04), 0 1px 2px -1px rgba(16, 24, 40, 0.04);
-  --shadow-card-hover: 0 10px 20px -3px rgba(16, 24, 40, 0.06), 0 4px 6px -2px rgba(16, 24, 40, 0.03);
-  --shadow-elevated: 0 16px 32px -4px rgba(16, 24, 40, 0.08), 0 6px 12px -2px rgba(16, 24, 40, 0.04);
+  --shadow-subtle: 0 1px 2px 0 rgba(32, 41, 35, 0.04);
+  --shadow-card: 0 1px 3px 0 rgba(32, 41, 35, 0.04), 0 1px 2px -1px rgba(32, 41, 35, 0.04);
+  --shadow-card-hover: 0 10px 20px -3px rgba(32, 41, 35, 0.06), 0 4px 6px -2px rgba(32, 41, 35, 0.03);
+  --shadow-elevated: 0 16px 32px -4px rgba(32, 41, 35, 0.08), 0 6px 12px -2px rgba(32, 41, 35, 0.04);
 }
 
 .dark {
-  /* CampusFixIt SaaS Dark Theme Palette */
-  --background: #0B1020;
-  --background-secondary: #10182A;
-  --foreground: #F1F5FC;
+  /* CampusFixIt SaaS Forest Green & Warm Neutral Dark Theme */
+  --background: #111813;
+  --background-secondary: #18221B;
+  --foreground: #F1F5EF;
 
-  --card: #151F33;
-  --card-foreground: #F1F5FC;
-  --card-elevated: #1B2840;
+  --card: #202B23;
+  --card-foreground: #F1F5EF;
+  --card-elevated: #27352B;
 
-  --popover: #151F33;
-  --popover-foreground: #F1F5FC;
+  --popover: #202B23;
+  --popover-foreground: #F1F5EF;
 
-  --primary: #7895FF;
-  --primary-hover: #91A7FF;
-  --primary-foreground: #0B1020;
+  --primary: #70B58B;
+  --primary-hover: #8BC9A2;
+  --primary-foreground: #111813;
 
-  --secondary: #10182A;
-  --secondary-foreground: #F1F5FC;
-  --secondary-accent: #7895FF;
+  --secondary: #18221B;
+  --secondary-foreground: #F1F5EF;
+  --secondary-accent: #A3B18A;
 
-  --muted: #10182A;
-  --muted-foreground: #A0AEC0;
-  --text-muted: #718096;
+  --muted: #18221B;
+  --muted-foreground: #B0BDB1;
+  --text-muted: #7E8D7F;
 
-  --accent: #1B2840;
-  --accent-foreground: #F1F5FC;
+  --accent: #27352B;
+  --accent-foreground: #F1F5EF;
 
-  --destructive: #F1787D;
-  --destructive-foreground: #0B1020;
+  --destructive: #F0807B;
+  --destructive-foreground: #111813;
 
-  --success: #43B88A;
-  --success-foreground: #0B1020;
+  --success: #70C99A;
+  --success-foreground: #111813;
 
-  --warning: #E7B65E;
-  --warning-foreground: #0B1020;
+  --warning: #E5B969;
+  --warning-foreground: #111813;
 
-  --info: #71A9F4;
-  --info-foreground: #0B1020;
+  --info: #85B7D6;
+  --info-foreground: #111813;
 
-  --border: #293750;
-  --input: #293750;
-  --ring: #7895FF;
+  --border: #344438;
+  --input: #344438;
+  --ring: #70B58B;
 
   /* Dark Status Tokens */
-  --status-submitted: #A0AEC0;
-  --status-verified: #7895FF;
-  --status-assigned: #91A7FF;
-  --status-in-progress: #E7B65E;
-  --status-resolved: #43B88A;
-  --status-closed: #718096;
-  --status-rejected: #F1787D;
+  --status-submitted: #B0BDB1;
+  --status-verified: #70B58B;
+  --status-assigned: #85B7D6;
+  --status-in-progress: #E5B969;
+  --status-resolved: #70C99A;
+  --status-closed: #7E8D7F;
+  --status-rejected: #F0807B;
 
   /* Dark Priority Tokens */
-  --priority-low: #A0AEC0;
-  --priority-normal: #71A9F4;
-  --priority-high: #E7B65E;
-  --priority-critical: #F1787D;
+  --priority-low: #B0BDB1;
+  --priority-normal: #85B7D6;
+  --priority-high: #E5B969;
+  --priority-critical: #F0807B;
 
   /* Dark Soft Layered Shadows */
   --shadow-subtle: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
@@ -225,19 +225,19 @@ h4 { font-size: 1rem; line-height: 1.4; }
 }
 
 .subtle-card:hover {
-  border-color: rgba(49, 87, 213, 0.3);
+  border-color: rgba(38, 115, 77, 0.35);
   box-shadow: var(--shadow-card-hover);
 }
 
 /* Glassmorphism Accents */
 .glass-header {
-  background-color: rgba(246, 248, 252, 0.85);
+  background-color: rgba(247, 248, 244, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
 .dark .glass-header {
-  background-color: rgba(11, 16, 32, 0.85);
+  background-color: rgba(17, 24, 19, 0.85);
   border-bottom: 1px solid var(--border);
 }
 
@@ -249,7 +249,7 @@ h4 { font-size: 1rem; line-height: 1.4; }
   box-shadow: var(--shadow-elevated);
 }
 .dark .glass-dropdown {
-  background-color: rgba(21, 31, 51, 0.95);
+  background-color: rgba(32, 43, 35, 0.95);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-elevated);
 }

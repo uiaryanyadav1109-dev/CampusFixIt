@@ -52,7 +52,7 @@ function RoleBadge({ role }: { role: Role }) {
     SUPER_ADMIN: "bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200 dark:border-purple-800/60",
     ADMIN: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60",
     STAFF: "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800/60",
-    REPORTER: "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-800/60",
+    REPORTER: "bg-[#26734D]/10 text-[#26734D] dark:bg-[#70B58B]/20 dark:text-[#70B58B] border-[#26734D]/25 dark:border-[#70B58B]/30",
   }
 
   const label = role.replace("_", " ")

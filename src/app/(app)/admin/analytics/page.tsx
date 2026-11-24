@@ -22,13 +22,13 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 
 // Operational analytics data with exact design system tokens
 const STATUS_DATA = [
-  { name: "Submitted", count: 12, fill: "#64748B" },
-  { name: "Verified", count: 8, fill: "#3157D5" },
-  { name: "Assigned", count: 15, fill: "#6476B8" },
-  { name: "In Progress", count: 18, fill: "#C18424" },
-  { name: "Resolved", count: 42, fill: "#16835D" },
-  { name: "Closed", count: 29, fill: "#475569" },
-  { name: "Rejected", count: 6, fill: "#D34D54" },
+  { name: "Submitted", count: 12, fill: "#68746B" },
+  { name: "Verified", count: 8, fill: "#26734D" },
+  { name: "Assigned", count: 15, fill: "#5685A5" },
+  { name: "In Progress", count: 18, fill: "#C18A32" },
+  { name: "Resolved", count: 42, fill: "#26845A" },
+  { name: "Closed", count: 29, fill: "#4A564D" },
+  { name: "Rejected", count: 6, fill: "#CC514D" },
 ]
 
 const CATEGORY_DATA = [
@@ -202,7 +202,7 @@ export default function AdminAnalyticsPage() {
                     boxShadow: "var(--shadow-card)",
                   }}
                 />
-                <Bar dataKey="count" fill="#3157D5" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="count" fill="#26734D" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -232,8 +232,8 @@ export default function AdminAnalyticsPage() {
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-                <Line type="monotone" dataKey="submitted" stroke="#C18424" strokeWidth={2.5} name="Submitted" dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="resolved" stroke="#16835D" strokeWidth={2.5} name="Resolved" dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="submitted" stroke="#C18A32" strokeWidth={2.5} name="Submitted" dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="resolved" stroke="#26845A" strokeWidth={2.5} name="Resolved" dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
@@ -263,8 +263,8 @@ export default function AdminAnalyticsPage() {
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-                <Bar dataKey="targetHours" fill="#6476B8" name="SLA Limit (h)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="actualAvgHours" fill="#16835D" name="Actual Avg (h)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="targetHours" fill="#5685A5" name="SLA Limit (h)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="actualAvgHours" fill="#26845A" name="Actual Avg (h)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

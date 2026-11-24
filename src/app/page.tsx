@@ -24,7 +24,7 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-border bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(49,87,213,0.12),rgba(255,255,255,0))] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(120,149,255,0.15),rgba(0,0,0,0))] py-16 sm:py-24">
+        <section className="relative overflow-hidden border-b border-border bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(38,115,77,0.12),rgba(247,248,244,0))] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(112,181,139,0.15),rgba(17,24,19,0))] py-16 sm:py-24">
           <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary mb-6 shadow-2xs">
               <Sparkles className="h-3.5 w-3.5" />
@@ -99,7 +99,7 @@ export default function HomePage() {
               {/* Screen 1: Submit */}
               <Card className="flex flex-col justify-between group interactive-hover border-border bg-card">
                 <CardHeader>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 mb-3 shadow-2xs">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#26734D]/10 text-[#26734D] dark:bg-[#70B58B]/15 dark:text-[#70B58B] mb-3 shadow-2xs">
                     <PlusCircle className="h-5 w-5" />
                   </div>
                   <CardTitle className="text-base font-bold">1. Submit Damage</CardTitle>
@@ -120,7 +120,7 @@ export default function HomePage() {
               {/* Screen 2: Track */}
               <Card className="flex flex-col justify-between group interactive-hover border-border bg-card">
                 <CardHeader>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 mb-3 shadow-2xs">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#5685A5]/10 text-[#5685A5] dark:bg-[#85B7D6]/15 dark:text-[#85B7D6] mb-3 shadow-2xs">
                     <FileText className="h-5 w-5" />
                   </div>
                   <CardTitle className="text-base font-bold">2. Track Reports</CardTitle>

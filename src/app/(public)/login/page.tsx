@@ -37,7 +37,7 @@ export const DEMO_PERSONAS = [
     email: "student.demo@college.edu",
     targetUrl: "/my-reports",
     badge: "Student",
-    badgeClass: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800",
+    badgeClass: "bg-[#26734D]/10 text-[#26734D] dark:bg-[#70B58B]/15 dark:text-[#70B58B] border border-[#26734D]/25 dark:border-[#70B58B]/30",
   },
   {
     role: "STAFF",
@@ -55,7 +55,7 @@ export const DEMO_PERSONAS = [
     email: "admin.demo@college.edu",
     targetUrl: "/admin/reports",
     badge: "Dept Admin",
-    badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800",
+    badgeClass: "bg-[#26845A]/10 text-[#26845A] dark:bg-[#70C99A]/15 dark:text-[#70C99A] border border-[#26845A]/25 dark:border-[#70C99A]/30",
   },
   {
     role: "SUPER_ADMIN",
@@ -64,7 +64,7 @@ export const DEMO_PERSONAS = [
     email: "superadmin.demo@college.edu",
     targetUrl: "/admin/analytics",
     badge: "Super Admin",
-    badgeClass: "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800",
+    badgeClass: "bg-[#5685A5]/10 text-[#5685A5] dark:bg-[#85B7D6]/15 dark:text-[#85B7D6] border border-[#5685A5]/25 dark:border-[#85B7D6]/30",
   },
 ]
 

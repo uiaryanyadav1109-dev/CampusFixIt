@@ -28,12 +28,12 @@ const priorityConfig: Record<
   NORMAL: {
     label: "Normal",
     icon: ArrowRight,
-    style: "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60",
+    style: "bg-[#5685A5]/10 text-[#5685A5] border-[#5685A5]/25 dark:bg-[#85B7D6]/15 dark:text-[#85B7D6] dark:border-[#85B7D6]/30",
   },
   MEDIUM: {
     label: "Medium",
     icon: ArrowRight,
-    style: "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60",
+    style: "bg-[#5685A5]/10 text-[#5685A5] border-[#5685A5]/25 dark:bg-[#85B7D6]/15 dark:text-[#85B7D6] dark:border-[#85B7D6]/30",
   },
   LOW: {
     label: "Low",
