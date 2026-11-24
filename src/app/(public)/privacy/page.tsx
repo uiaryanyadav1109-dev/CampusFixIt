@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowLeft, Shield, Lock, Eye } from "lucide-react"
+import { ArrowLeft, Shield, Lock, Eye, Clock, Mail } from "lucide-react"
 import { AppHeader } from "@/components/AppHeader"
 import { PageHeader } from "@/components/PageHeader"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button"
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <AppHeader />
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-4">
-          <Button variant="ghost" size="sm" asChild className="gap-1.5 text-xs text-muted-foreground">
+      <main className="flex-1 mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+        <div>
+          <Button variant="ghost" size="sm" asChild className="gap-1.5 text-xs text-muted-foreground hover:text-foreground">
             <Link href="/login">
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Sign In</span>
@@ -20,12 +20,13 @@ export default function PrivacyPage() {
         </div>
 
         <PageHeader
-          title="Privacy Notice & Data Security"
-          description="How CampusFixIt handles user credentials, location telemetry, and damage evidence."
+          title="Privacy Notice & Institutional Data Security"
+          description="How CampusFixIt collects, protects, and retains user identity, report details, and damage evidence."
         />
 
-        <div className="my-8 space-y-6 text-sm text-foreground leading-relaxed">
-          <Card>
+        <div className="space-y-6 text-sm text-foreground leading-relaxed pt-2">
+          {/* Card 1 */}
+          <Card className="interactive-hover">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base font-bold">
                 <Shield className="h-5 w-5 text-primary" />
@@ -43,7 +44,8 @@ export default function PrivacyPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          {/* Card 2 */}
+          <Card className="interactive-hover">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base font-bold">
                 <Lock className="h-5 w-5 text-primary" />
@@ -52,17 +54,20 @@ export default function PrivacyPage() {
             </CardHeader>
             <CardContent className="space-y-2 text-xs text-muted-foreground leading-relaxed">
               <p>
-                Photographs uploaded to document property damage are stored in private S3-compatible cloud object storage (Cloudflare R2 / AWS S3).
-                Permanent public URLs are never generated or stored.
+                Photographs uploaded to document property damage are stored in private cloud object storage. Permanent public URLs are never generated or stored.
               </p>
               <p>
                 When a report is rendered, the server generates temporary, cryptographically signed URLs valid for a maximum of 10 minutes.
                 Only authenticated participants (reporters, assigned technicians, and department administrators) can access these URLs.
               </p>
+              <p className="mt-2 text-foreground font-medium">
+                Privacy reminder: Do not include identifiable faces or personal items in damage photographs.
+              </p>
             </CardContent>
           </Card>
 
-          <Card>
+          {/* Card 3 */}
+          <Card className="interactive-hover">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base font-bold">
                 <Eye className="h-5 w-5 text-primary" />
@@ -81,8 +86,46 @@ export default function PrivacyPage() {
               </ul>
             </CardContent>
           </Card>
+
+          {/* Card 4 */}
+          <Card className="interactive-hover">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base font-bold">
+                <Clock className="h-5 w-5 text-primary" />
+                <span>4. Data Retention & Anonymization</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-xs text-muted-foreground leading-relaxed">
+              <p>
+                Completed maintenance records are retained for 2 years after ticket closure for institutional audit and facility warranty tracking.
+                Following the retention window, reporter identification is permanently stripped and replaced with anonymized former-user markers.
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Card 5 */}
+          <Card className="interactive-hover">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base font-bold">
+                <Mail className="h-5 w-5 text-primary" />
+                <span>5. Contact Campus Estates & Facilities</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-xs text-muted-foreground leading-relaxed">
+              <p>
+                For privacy inquiries, data access requests, or questions regarding property records, please contact:
+              </p>
+              <p className="font-mono text-foreground font-semibold">
+                estates-support@college.edu
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </main>
+
+      <footer className="border-t border-border bg-card py-6 text-center text-xs text-muted-foreground mt-12">
+        <p>© 2026 CampusFixIt. Built for campus property damage reporting and tracking.</p>
+      </footer>
     </div>
   )
 }

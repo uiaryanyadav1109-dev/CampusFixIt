@@ -2,20 +2,23 @@
  * src/lib/auth.ts
  *
  * Auth.js (NextAuth v5) configuration for CampusFixIt.
- * - Providers: Google SSO and Microsoft Entra ID SSO.
+ * - Multi-provider: Google SSO, Microsoft Entra ID SSO, and Campus Credentials (email or campus ID + password).
  * - Adapter: Prisma Adapter connecting to PostgreSQL.
- * - Restriction: Only emails ending with @ALLOWED_EMAIL_DOMAIN are admitted.
- * - Roles: New accounts default to REPORTER. Roles can only be updated by SUPER_ADMIN.
+ * - Restriction: Campus domain restriction via @ALLOWED_EMAIL_DOMAIN.
+ * - Roles: New accounts default to REPORTER.
  * - Inactive users (isActive = false) are blocked from signing in.
- * - Sessions: 8-hour max age, database sessions.
+ * - Sessions: 8-hour max age.
  */
 
 import NextAuth, { type NextAuthConfig } from 'next-auth'
 import Google from 'next-auth/providers/google'
 import MicrosoftEntraID from 'next-auth/providers/microsoft-entra-id'
+import Credentials from 'next-auth/providers/credentials'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import { db } from '@/lib/db'
 import { env } from '@/lib/env'
+import { verifyPassword } from '@/lib/password'
+import { loginSchema } from '@/schemas/auth'
 import type { Role, SessionUser } from '@/lib/permissions'
 
 /**
@@ -25,22 +28,65 @@ export function isAllowedCampusEmail(email: string | null | undefined): boolean 
   if (!email) return false
   const normalized = email.trim().toLowerCase()
   const allowed = env.ALLOWED_EMAIL_DOMAIN.trim().toLowerCase()
-  // Check exact domain match after @
   return normalized.endsWith(`@${allowed}`)
 }
 
 export const authConfig: NextAuthConfig = {
   adapter: PrismaAdapter(db),
   session: {
-    strategy: 'database',
+    strategy: 'jwt',
     maxAge: 8 * 60 * 60, // 8 hours idle expiry (docs/SECURITY.md)
-    updateAge: 60 * 60, // Update session in database every 1 hour
   },
   pages: {
     signIn: '/login',
     error: '/login',
   },
   providers: [
+    Credentials({
+      id: 'credentials',
+      name: 'Campus Credentials',
+      credentials: {
+        emailOrCampusId: { label: 'Campus Email or ID', type: 'text' },
+        password: { label: 'Password', type: 'password' },
+      },
+      async authorize(credentials) {
+        const parsed = loginSchema.safeParse(credentials)
+        if (!parsed.success) return null
+
+        const { emailOrCampusId, password } = parsed.data
+        const identifier = emailOrCampusId.toLowerCase().trim()
+
+        try {
+          const user = await db.user.findFirst({
+            where: {
+              OR: [
+                { email: identifier },
+                { campusId: identifier },
+              ],
+            },
+          })
+
+          if (!user || !user.passwordHash || !user.isActive) {
+            return null
+          }
+
+          const isValid = await verifyPassword(password, user.passwordHash)
+          if (!isValid) return null
+
+          return {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            departmentId: user.departmentId,
+            isActive: user.isActive,
+          }
+        } catch (err) {
+          console.error('[auth] Credentials authorize error:', err)
+          return null
+        }
+      },
+    }),
     ...(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET
       ? [
           Google({
@@ -62,20 +108,18 @@ export const authConfig: NextAuthConfig = {
       : []),
   ],
   callbacks: {
-    /**
-     * Sign-in guard:
-     * 1. Check campus email domain restriction.
-     * 2. If the user already exists in DB, ensure isActive !== false.
-     */
-    async signIn({ user, profile }) {
+    async signIn({ user, account, profile }) {
+      if (account?.provider === 'credentials') {
+        return true
+      }
+
       const email = user.email || (profile?.email as string | undefined)
 
       if (!isAllowedCampusEmail(email)) {
         console.warn(`[auth] Sign-in rejected: domain not allowed for email "${email}"`)
-        return false // Redirects to /login?error=AccessDenied
+        return false
       }
 
-      // Check existing user activity status
       if (email) {
         try {
           const existing = await db.user.findUnique({
@@ -87,7 +131,6 @@ export const authConfig: NextAuthConfig = {
             return false
           }
         } catch (err) {
-          // If DB is unreachable or in mock mode, continue gracefully
           console.error('[auth] Error checking user status on sign-in:', err)
         }
       }
@@ -95,27 +138,27 @@ export const authConfig: NextAuthConfig = {
       return true
     },
 
-    /**
-     * Session callback: attaches role, departmentId, and isActive to session.user.
-     */
-    async session({ session, user }) {
-      if (session.user && user) {
-        const dbUser = user as unknown as {
-          id: string
-          role?: Role
-          departmentId?: string | null
-          isActive?: boolean
-        }
+    async jwt({ token, user }) {
+      if (user) {
+        const u = user as unknown as SessionUser
+        token.id = u.id
+        token.role = u.role
+        token.departmentId = u.departmentId
+        token.isActive = u.isActive
+      }
+      return token
+    },
 
+    async session({ session, token }) {
+      if (token && session.user) {
         const sessionUser: SessionUser = {
-          id: dbUser.id,
+          id: (token.id as string) || session.user.id || '',
           name: session.user.name ?? null,
           email: session.user.email ?? '',
-          role: dbUser.role ?? 'REPORTER',
-          departmentId: dbUser.departmentId ?? null,
-          isActive: dbUser.isActive ?? true,
+          role: (token.role as Role) || 'REPORTER',
+          departmentId: (token.departmentId as string | null) || null,
+          isActive: token.isActive !== false,
         }
-
         session.user = sessionUser as unknown as typeof session.user
       }
       return session
@@ -123,7 +166,6 @@ export const authConfig: NextAuthConfig = {
   },
   events: {
     async createUser({ user }) {
-      // Ensure any newly created user from OAuth starts with default role REPORTER
       try {
         await db.user.update({
           where: { id: user.id },
@@ -141,10 +183,6 @@ export const authConfig: NextAuthConfig = {
 
 export const { handlers, auth, signIn, signOut } = NextAuth(authConfig)
 
-/**
- * Server-side helper to get typed SessionUser.
- * Returns null if unauthenticated or inactive.
- */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const session = await auth()
   if (!session?.user) return null

@@ -12,6 +12,20 @@ export interface MockCategory {
   imageSrc?: string
 }
 
+export interface MockDepartment {
+  id: string
+  name: string
+  code: string
+}
+
+export const MOCK_DEPARTMENTS: MockDepartment[] = [
+  { id: "dept-1", name: "Civil & Infrastructure", code: "CIVIL" },
+  { id: "dept-2", name: "Electrical & Maintenance", code: "ELEC" },
+  { id: "dept-3", name: "IT & Network Services", code: "IT" },
+  { id: "dept-4", name: "Hostel & Residential Life", code: "HOSTEL" },
+  { id: "dept-5", name: "Sanitation & Housekeeping", code: "SANIT" },
+]
+
 export interface MockLocation {
   building: string
   floors: {

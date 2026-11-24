@@ -60,6 +60,8 @@ model User {
   id            String      @id @default(uuid())
   name          String
   email         String      @unique
+  campusId      String?     @unique
+  passwordHash  String?
   emailVerified DateTime?
   image         String?
   role          Role        @default(REPORTER)

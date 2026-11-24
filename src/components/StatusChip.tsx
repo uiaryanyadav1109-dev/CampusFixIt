@@ -23,6 +23,7 @@ interface StatusChipProps {
   status: ReportStatusType
   className?: string
   showIcon?: boolean
+  size?: "sm" | "default"
 }
 
 const statusConfig: Record<
@@ -32,54 +33,56 @@ const statusConfig: Record<
   SUBMITTED: {
     label: "Submitted",
     icon: Clock,
-    style: "bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200 border-zinc-200 dark:border-zinc-700",
+    style: "bg-muted/80 text-muted-foreground border-border/80 dark:bg-muted/60 dark:text-muted-foreground",
   },
   VERIFIED: {
     label: "Verified",
     icon: CheckCircle2,
-    style: "bg-blue-50 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border-blue-200 dark:border-blue-800",
+    style: "bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60",
   },
   ASSIGNED: {
     label: "Assigned",
     icon: UserCheck,
-    style: "bg-indigo-50 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800",
+    style: "bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60",
   },
   IN_PROGRESS: {
     label: "In Progress",
     icon: Wrench,
-    style: "bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800",
+    style: "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60",
   },
   RESOLVED: {
     label: "Resolved",
     icon: CheckCheck,
-    style: "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800",
+    style: "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60",
   },
   CLOSED: {
     label: "Closed",
     icon: Archive,
-    style: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700",
+    style: "bg-slate-100 text-slate-700 border-slate-200/80 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/60",
   },
   REJECTED: {
     label: "Rejected",
     icon: XCircle,
-    style: "bg-rose-50 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800",
+    style: "bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60",
   },
 }
 
-export function StatusChip({ status, className, showIcon = true }: StatusChipProps) {
-  const config = statusConfig[status] ?? statusConfig.SUBMITTED
+export function StatusChip({ status, className, showIcon = true, size = "default" }: StatusChipProps) {
+  const config = statusConfig[status] || statusConfig.SUBMITTED
   const Icon = config.icon
+
+  const sizeClasses = size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium tracking-wide",
+        "inline-flex items-center gap-1.5 font-medium rounded-full border tracking-normal select-none transition-colors",
+        sizeClasses,
         config.style,
         className
       )}
-      role="status"
     >
-      {showIcon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+      {showIcon && <Icon className={size === "sm" ? "h-3 w-3 shrink-0" : "h-3.5 w-3.5 shrink-0"} aria-hidden="true" />}
       <span>{config.label}</span>
     </span>
   )
