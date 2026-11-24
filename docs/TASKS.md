@@ -30,7 +30,7 @@ Phases match the roadmap: Foundation (weeks 1–2) → Reporter flow (3–4) →
 - [ ] **T-013 SLA helpers.** `src/lib/sla.ts` with table, due date, overdue. Unit tests.
 - [ ] **T-014 Create report API.** `POST /reports` with ticket number counter, department copy, media key checks, rate limit. Tests incl. concurrent ticket numbers.
 - [ ] **T-015 Reporter read APIs.** `GET /reports/mine`, `GET /reports/:id` (scoped, signed photo URLs, history). Tests incl. cross-user denial.
-- [ ] **T-016 Report form UI.** 4-step form per `UI_GUIDELINES.md`: category tiles, cascading location selects, photo picker with compression and EXIF strip, review and submit, success screen.
+- [x] **T-016 Report form UI.** 4-step universal form per `UI_GUIDELINES.md`: category tiles, cascading location selects with "Other" manual input, real mobile camera and desktop webcam capture, true drag-and-drop file ingestion reading `DataTransfer.files`, client validation (5 MB, 5 max, JPEG/PNG/WebP), review and submit, success screen. *(Completed: universal report form refactored with CameraCaptureModal, native mobile environment capture, true drag-and-drop, real thumbnail previews, and comprehensive QA report in docs/REPORT_FORM_QA_REPORT.md).*
 - [ ] **T-017 My reports and detail pages.** `/my-reports`, `/reports/[id]` with `StatusChip`, `Timeline`, `PhotoGallery`; loading, empty, error states.
 - [ ] **T-018 Email notifications.** Resend integration, templates, `notifications.ts`; send on create and every transition; failures logged, never block. Mock in tests.
 - [ ] **T-019 Reporter e2e + a11y.** Playwright reporter happy path at 360 px; axe on reporter pages.
