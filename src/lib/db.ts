@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import { env } from '@/lib/env'
 
 // Singleton pattern for Next.js hot-reload in development.
 // Prevents creating multiple PrismaClient instances.
@@ -10,9 +11,9 @@ const globalForPrisma = globalThis as unknown as {
 export const db =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+    log: env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
   })
 
-if (process.env.NODE_ENV !== 'production') {
+if (env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = db
 }
