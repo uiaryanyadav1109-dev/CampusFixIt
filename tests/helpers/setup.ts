@@ -7,12 +7,25 @@ import { vi } from 'vitest'
 // Mock next-auth — prevents real OAuth calls in unit/api tests
 vi.mock('next-auth', () => ({
   getServerSession: vi.fn(),
-  default: vi.fn(),
+  default: vi.fn(() => ({
+    handlers: { GET: vi.fn(), POST: vi.fn() },
+    auth: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  })),
 }))
 
-vi.mock('@/lib/auth', () => ({
-  authConfig: {},
-}))
+vi.mock('@/lib/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth')>()
+  return {
+    ...actual,
+    auth: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+    handlers: { GET: vi.fn(), POST: vi.fn() },
+    getSessionUser: vi.fn(),
+  }
+})
 
 // Mock Resend email client
 vi.mock('@/lib/email', () => ({
