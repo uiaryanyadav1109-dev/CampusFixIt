@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import { 
   PlusCircle, 
   FileText, 
@@ -8,7 +9,9 @@ import {
   Clock, 
   ArrowRight,
   Sparkles,
-  Smartphone
+  Smartphone,
+  MapPin,
+  Building2
 } from "lucide-react"
 import { AppHeader } from "@/components/AppHeader"
 import { Button } from "@/components/ui/button"
@@ -51,6 +54,31 @@ export default function HomePage() {
                   <span>Track My Reports</span>
                 </Link>
               </Button>
+            </div>
+
+            {/* Authentic Campus Hero Photography */}
+            <div className="relative mx-auto mt-12 max-w-4xl overflow-hidden rounded-2xl border border-border shadow-2xl">
+              <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full bg-muted">
+                <Image
+                  src="/images/campus/hero-campus.webp"
+                  alt="University academic buildings and campus quad"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 1024px"
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/20 to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 flex items-center justify-between text-xs font-semibold text-foreground">
+                  <div className="flex items-center gap-2 rounded-lg bg-background/85 px-3 py-1.5 backdrop-blur-md border border-border/80 shadow-xs">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    <span>Central Campus Facilities & Infrastructure</span>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-2 rounded-lg bg-background/85 px-3 py-1.5 backdrop-blur-md border border-border/80 text-muted-foreground shadow-xs">
+                    <Building2 className="h-4 w-4 text-emerald-600" />
+                    <span>Active Real-Time Monitoring</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -159,6 +187,68 @@ export default function HomePage() {
                   </div>
                 </CardContent>
               </Card>
+            </div>
+          </div>
+        </section>
+
+        {/* Monitored Campus Facilities Showcase */}
+        <section className="border-t border-border bg-card py-12 sm:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-10">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                Monitored Campus Environments
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground max-w-2xl mx-auto">
+                Real-time tracking of damage and rapid maintenance dispatch across all academic, residential, and common spaces.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {/* Facility 1: Lecture Halls & Labs */}
+              <div className="group overflow-hidden rounded-2xl border border-border bg-background shadow-xs transition-shadow hover:shadow-md">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
+                  <Image
+                    src="/images/campus/classroom.webp"
+                    alt="University lecture hall and classroom seating"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  <div className="absolute top-3 left-3 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+                    Academic Blocks & Labs
+                  </div>
+                </div>
+                <div className="p-5">
+                  <h3 className="text-base font-bold text-foreground">Lecture Halls, Labs & Classrooms</h3>
+                  <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
+                    Automated priority dispatch for faulty projectors, broken benches, lab gas lines, air conditioning, and electrical sockets.
+                  </p>
+                </div>
+              </div>
+
+              {/* Facility 2: Corridors & Hostels */}
+              <div className="group overflow-hidden rounded-2xl border border-border bg-background shadow-xs transition-shadow hover:shadow-md">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
+                  <Image
+                    src="/images/campus/corridor.webp"
+                    alt="Campus corridor, lockers, and residential hallway"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  <div className="absolute top-3 left-3 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+                    Hostels & Corridors
+                  </div>
+                </div>
+                <div className="p-5">
+                  <h3 className="text-base font-bold text-foreground">Hostel Quads & Common Corridors</h3>
+                  <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
+                    Rapid reporting for washroom leaks, hallway lighting, water dispensers, cracked tiles, and sanitation issues.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </section>

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { 
   Zap, 
   Droplet, 
@@ -245,15 +246,36 @@ export default function NewReportPage() {
                       setSelectedCategory(cat)
                       setUrgency(cat.defaultPriority)
                     }}
-                    className={`flex flex-col items-center justify-center gap-2 rounded-xl border p-4 text-center transition-all ${
+                    className={`group relative flex flex-col items-center justify-between overflow-hidden rounded-xl border text-center transition-all ${
                       isSelected
                         ? "border-primary bg-primary/10 text-primary ring-2 ring-primary ring-offset-2"
-                        : "border-border bg-card text-card-foreground hover:bg-muted"
+                        : "border-border bg-card text-card-foreground hover:border-primary/50 hover:bg-muted/30"
                     }`}
                     aria-pressed={isSelected}
                   >
-                    <Icon className="h-6 w-6" />
-                    <span className="text-xs font-semibold">{cat.name}</span>
+                    {cat.imageSrc ? (
+                      <div className="relative h-20 w-full overflow-hidden bg-muted">
+                        <Image
+                          src={cat.imageSrc}
+                          alt={`${cat.name} maintenance category thumbnail`}
+                          fill
+                          sizes="(max-width: 640px) 50vw, 25vw"
+                          className="object-cover transition-transform group-hover:scale-105"
+                          loading="lazy"
+                        />
+                        <div className="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors" />
+                        <div className="absolute top-2 right-2 rounded-md bg-black/60 p-1 text-white shadow-xs">
+                          <Icon className="h-3.5 w-3.5" />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex h-20 w-full items-center justify-center bg-muted/40 text-muted-foreground">
+                        <Icon className="h-6 w-6" />
+                      </div>
+                    )}
+                    <div className="p-2 w-full">
+                      <span className="text-xs font-semibold text-foreground line-clamp-1">{cat.name}</span>
+                    </div>
                   </button>
                 )
               })}

@@ -9,6 +9,7 @@ export interface MockCategory {
   iconName: string
   defaultPriority: PriorityType
   description: string
+  imageSrc?: string
 }
 
 export interface MockLocation {
@@ -40,13 +41,13 @@ export interface MockReportDetail {
 }
 
 export const MOCK_CATEGORIES: MockCategory[] = [
-  { id: "cat-1", name: "Electrical", iconName: "Zap", defaultPriority: "HIGH", description: "Fans, lights, switches, sockets, exposed wires" },
-  { id: "cat-2", name: "Plumbing", iconName: "Droplet", defaultPriority: "HIGH", description: "Leaking taps, clogged drains, toilet flush, water cooler" },
-  { id: "cat-3", name: "Furniture", iconName: "Armchair", defaultPriority: "NORMAL", description: "Broken benches, desks, chairs, doors, window latches" },
-  { id: "cat-4", name: "Civil", iconName: "Hammer", defaultPriority: "NORMAL", description: "Cracked floor tiles, plaster peeling, ceiling dampness" },
-  { id: "cat-5", name: "Lab Equipment", iconName: "FlaskConical", defaultPriority: "HIGH", description: "Gas burner leaks, fume hood, workbench sinks" },
-  { id: "cat-6", name: "IT and Network", iconName: "Wifi", defaultPriority: "NORMAL", description: "Projector, ethernet port, Wi-Fi access point" },
-  { id: "cat-7", name: "Sanitation", iconName: "Trash2", defaultPriority: "HIGH", description: "Overflowing dustbins, washroom hygiene, pest issue" },
+  { id: "cat-1", name: "Electrical", iconName: "Zap", defaultPriority: "HIGH", description: "Fans, lights, switches, sockets, exposed wires", imageSrc: "/images/categories/electrical.webp" },
+  { id: "cat-2", name: "Plumbing", iconName: "Droplet", defaultPriority: "HIGH", description: "Leaking taps, clogged drains, toilet flush, water cooler", imageSrc: "/images/categories/plumbing.webp" },
+  { id: "cat-3", name: "Furniture", iconName: "Armchair", defaultPriority: "NORMAL", description: "Broken benches, desks, chairs, doors, window latches", imageSrc: "/images/categories/furniture.webp" },
+  { id: "cat-4", name: "Civil", iconName: "Hammer", defaultPriority: "NORMAL", description: "Cracked floor tiles, plaster peeling, ceiling dampness", imageSrc: "/images/categories/civil.webp" },
+  { id: "cat-5", name: "Lab Equipment", iconName: "FlaskConical", defaultPriority: "HIGH", description: "Gas burner leaks, fume hood, workbench sinks", imageSrc: "/images/categories/lab-equipment.webp" },
+  { id: "cat-6", name: "IT and Network", iconName: "Wifi", defaultPriority: "NORMAL", description: "Projector, ethernet port, Wi-Fi access point", imageSrc: "/images/categories/it-network.webp" },
+  { id: "cat-7", name: "Sanitation", iconName: "Trash2", defaultPriority: "HIGH", description: "Overflowing dustbins, washroom hygiene, pest issue", imageSrc: "/images/categories/sanitation.webp" },
   { id: "cat-8", name: "Other", iconName: "HelpCircle", defaultPriority: "NORMAL", description: "General property damage not listed above" },
 ]
 
