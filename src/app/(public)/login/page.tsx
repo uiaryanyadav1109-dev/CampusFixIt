@@ -72,7 +72,7 @@ function ErrorAlert({ error }: { error: string | null }) {
   if (!error) return null
 
   let title = "Authentication Notice"
-  let message = "An error occurred during authentication. Please try again."
+  let message = error
 
   switch (error) {
     case "AccessDenied":
@@ -93,8 +93,20 @@ function ErrorAlert({ error }: { error: string | null }) {
       title = "SSO Connection Error"
       message = "Unable to connect to the authentication provider. Please verify your connection and try again."
       break
+    case "Validation failed":
+      title = "Validation Notice"
+      message = "Please check your registration fields: make sure your email ends with @college.edu, passwords match and meet security criteria."
+      break
     default:
-      message = `Authentication error: ${error}`
+      if (error.includes("college.edu") || error.includes("@")) {
+        title = "Email Domain Restriction"
+        message = error
+      } else if (error.toLowerCase().includes("validation") || error.toLowerCase().includes("password")) {
+        title = "Validation Notice"
+        message = error
+      } else {
+        message = error.startsWith("Authentication error:") ? error : `${error}`
+      }
   }
 
   return (
@@ -223,6 +235,21 @@ function AuthContent() {
 
     if (!signUpName.trim() || !signUpEmail.trim() || !signUpPassword) {
       setAuthError("Please fill out all required fields.")
+      return
+    }
+
+    if (!signUpEmail.trim().toLowerCase().endsWith("@college.edu")) {
+      setAuthError("Registration requires an official campus email address ending in @college.edu (e.g. yourname@college.edu).")
+      return
+    }
+
+    if (signUpPassword.length < 8) {
+      setAuthError("Password must be at least 8 characters long.")
+      return
+    }
+
+    if (!/[A-Z]/.test(signUpPassword) || !/[a-z]/.test(signUpPassword) || !/[0-9]/.test(signUpPassword)) {
+      setAuthError("Password must contain at least one uppercase letter, one lowercase letter, and one number.")
       return
     }
 
@@ -601,10 +628,11 @@ function AuthContent() {
                       onClick={() => {
                         const localPart = signUpEmail.split("@")[0].trim()
                         setSignUpEmail(`${localPart || "user"}@college.edu`)
+                        setAuthError(null)
                       }}
-                      className="text-[10px] text-primary hover:underline font-semibold"
+                      className="text-[10px] bg-primary/10 text-primary hover:bg-primary/20 px-2 py-0.5 rounded font-semibold transition-colors flex items-center gap-1"
                     >
-                      Use @college.edu
+                      Convert to @college.edu
                     </button>
                   )}
                 </div>
@@ -614,16 +642,26 @@ function AuthContent() {
                     type="email"
                     placeholder="yourname@college.edu"
                     value={signUpEmail}
-                    onChange={(e) => setSignUpEmail(e.target.value)}
-                    className="pl-9.5 text-xs"
+                    onChange={(e) => {
+                      setSignUpEmail(e.target.value)
+                      if (authError) setAuthError(null)
+                    }}
+                    className={`pl-9.5 text-xs ${
+                      signUpEmail && !signUpEmail.trim().toLowerCase().endsWith("@college.edu")
+                        ? "border-destructive/80 focus-visible:ring-destructive"
+                        : ""
+                    }`}
                     required
                   />
                 </div>
                 {signUpEmail && !signUpEmail.trim().toLowerCase().endsWith("@college.edu") ? (
-                  <p className="text-[10px] text-destructive font-medium mt-1 flex items-center gap-1 animate-in fade-in">
-                    <ShieldAlert className="h-3 w-3 shrink-0" />
-                    Institutional policy requires an official @college.edu account (e.g. {signUpEmail.split("@")[0] || "name"}@college.edu).
-                  </p>
+                  <div className="mt-1 flex items-start gap-1.5 p-2 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-[11px] animate-in fade-in">
+                    <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <span className="font-semibold block">Campus domain required (@college.edu)</span>
+                      <span>Personal email addresses like Gmail/Yahoo are not permitted. Click "Convert to @college.edu" above or use <strong>{signUpEmail.split("@")[0] || "user"}@college.edu</strong>.</span>
+                    </div>
+                  </div>
                 ) : (
                   <p className="text-[10px] text-muted-foreground mt-0.5">
                     Must be an official @college.edu institution account.

@@ -68,6 +68,12 @@ model User {
   comments       Comment[]
   auditEntries   AuditLog[]
 
+  // Community relations
+  communityPosts    CommunityPost[]
+  communityComments PostComment[]
+  communityLikes    PostLike[]
+  communityReports  PostReport[]
+
   accounts Account[]
   sessions Session[]
 
@@ -168,6 +174,7 @@ model Report {
   history      StatusHistory[]
   comments     Comment[]
   feedback     Feedback?                       // v1.1
+  communityPost CommunityPost?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -268,3 +275,100 @@ model TicketCounter {                             // one row per year, increment
   year  Int @id
   value Int @default(0)
 }
+
+// ------------------------------------------------------------------ Community Platform
+
+enum PostStatus {
+  ACTIVE
+  HIDDEN
+  REMOVED
+}
+
+model CommunityPost {
+  id              String           @id @default(uuid())
+  authorId        String
+  author          User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  category        String           // e.g. "Electrical", "Plumbing", "Safety", "Suggestions"
+  building        String
+  locationDetails String?
+  isPinned        Boolean          @default(false)
+  isLocked        Boolean          @default(false)
+  status          PostStatus       @default(ACTIVE)
+  officialResponse String?
+  
+  // Link to official maintenance report
+  linkedReportId  String?          @unique
+  linkedReport    Report?          @relation(fields: [linkedReportId], references: [id], onDelete: SetNull)
+
+  attachments     PostAttachment[]
+  comments        PostComment[]
+  likes           PostLike[]
+  reports         PostReport[]
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([authorId])
+  @@index([category])
+  @@index([building])
+  @@index([status, createdAt])
+}
+
+model PostAttachment {
+  id        String        @id @default(uuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  key       String        // private storage key
+  mimeType  String
+  sizeBytes Int
+  createdAt DateTime      @default(now())
+
+  @@index([postId])
+}
+
+model PostComment {
+  id        String        @id @default(uuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    PostComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   PostComment[] @relation("CommentReplies")
+  body      String
+  status    PostStatus    @default(ACTIVE)
+
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+}
+
+model PostLike {
+  id        String        @id @default(uuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model PostReport {
+  id          String        @id @default(uuid())
+  postId      String
+  post        CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporterId  String
+  reporter    User          @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason      String
+  status      String        @default("PENDING") // PENDING, RESOLVED, DISMISSED
+  createdAt   DateTime      @default(now())
+
+  @@index([postId])
+}
+

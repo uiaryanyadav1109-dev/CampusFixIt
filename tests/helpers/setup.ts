@@ -4,6 +4,12 @@
  */
 import { vi } from 'vitest'
 
+// Set test environment variables so env.ts validation passes cleanly
+process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/campusfixit_test'
+process.env.AUTH_SECRET = process.env.AUTH_SECRET || 'dev-secret-for-testing-purposes-123'
+process.env.ALLOWED_EMAIL_DOMAIN = process.env.ALLOWED_EMAIL_DOMAIN || 'college.edu'
+Object.assign(process.env, { NODE_ENV: 'test' })
+
 // Mock next-auth — prevents real OAuth calls in unit/api tests
 vi.mock('next-auth', () => ({
   getServerSession: vi.fn(),
@@ -27,10 +33,14 @@ vi.mock('@/lib/auth', async (importOriginal) => {
   }
 })
 
-// Mock Resend email client
-vi.mock('@/lib/email', () => ({
-  sendEmail: vi.fn().mockResolvedValue({ id: 'mock-email-id' }),
-}))
+// Mock Resend email client preserving helpers
+vi.mock('@/lib/email', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/email')>()
+  return {
+    ...actual,
+    sendEmail: vi.fn().mockResolvedValue({ id: 'mock-email-id' }),
+  }
+})
 
 // Mock storage client
 vi.mock('@/lib/storage', () => ({

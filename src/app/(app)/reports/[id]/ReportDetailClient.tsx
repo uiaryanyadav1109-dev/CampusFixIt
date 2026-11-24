@@ -66,8 +66,22 @@ export function ReportDetailClient({ reportId }: { reportId: string }) {
     setCommentText("")
   }
 
-  const handleReopen = () => {
+  const handleReopen = async () => {
     if (!reopenNote.trim()) return
+
+    try {
+      await fetch(`/api/v1/reports/${report.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          toStatus: "IN_PROGRESS",
+          note: `Reopened by reporter: ${reopenNote.trim()}`,
+        }),
+      })
+    } catch (err) {
+      console.warn("Offline fallback for reopen:", err)
+    }
+
     setReport({
       ...report,
       status: "IN_PROGRESS" as ReportStatusType,

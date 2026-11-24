@@ -17,6 +17,7 @@ import {
   LogOut,
   Building,
   Home,
+  MessageSquareShare,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { Button } from "@/components/ui/button"
@@ -34,30 +35,38 @@ interface NavItem {
 
 const ALL_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Overview", icon: Home, roles: ["REPORTER", "STAFF", "ADMIN", "SUPER_ADMIN"] },
+  { href: "/community", label: "Campus Feed", icon: MessageSquareShare, roles: ["REPORTER", "STAFF", "ADMIN", "SUPER_ADMIN"] },
   { href: "/report/new", label: "Report Damage", icon: PlusCircle, roles: ["REPORTER", "STAFF", "ADMIN", "SUPER_ADMIN"] },
   { href: "/my-reports", label: "My Reports", icon: FileText, roles: ["REPORTER", "STAFF", "ADMIN", "SUPER_ADMIN"] },
-  { href: "/staff/tasks", label: "Staff Tasks", icon: ListTodo, roles: ["STAFF", "ADMIN", "SUPER_ADMIN"], badge: "4" },
-  { href: "/admin", label: "Admin Triage", icon: Shield, roles: ["ADMIN", "SUPER_ADMIN"], badge: "8" },
+  { href: "/staff/tasks", label: "Staff Tasks", icon: ListTodo, roles: ["STAFF", "ADMIN", "SUPER_ADMIN"] },
+  { href: "/admin", label: "Admin Triage", icon: Shield, roles: ["ADMIN", "SUPER_ADMIN"] },
   { href: "/admin/reports", label: "All Reports", icon: Building, roles: ["ADMIN", "SUPER_ADMIN"] },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3, roles: ["ADMIN", "SUPER_ADMIN"] },
   { href: "/admin/settings", label: "Settings", icon: Settings, roles: ["SUPER_ADMIN"] },
 ]
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function AppShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const [currentRole, setCurrentRole] = React.useState<AppRole>(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("campusfixit_active_role") as AppRole
-      if (saved && ["REPORTER", "STAFF", "ADMIN", "SUPER_ADMIN"].includes(saved)) {
-        return saved
-      }
-    }
-    // Default to STAFF if currently on staff route, ADMIN if on admin route, otherwise STAFF
+  const [mounted, setMounted] = React.useState(false)
+
+  // Compute default role deterministically so server HTML and client initial render match 100%
+  const getInitialRole = (): AppRole => {
     if (pathname?.startsWith("/admin/settings")) return "SUPER_ADMIN"
     if (pathname?.startsWith("/admin")) return "ADMIN"
     if (pathname?.startsWith("/staff")) return "STAFF"
     return "STAFF"
-  })
+  }
+
+  const [currentRole, setCurrentRole] = React.useState<AppRole>(getInitialRole)
+
+  // After mount, hydrate user preference from localStorage if saved
+  React.useEffect(() => {
+    setMounted(true)
+    const saved = localStorage.getItem("campusfixit_active_role") as AppRole
+    if (saved && ["REPORTER", "STAFF", "ADMIN", "SUPER_ADMIN"].includes(saved)) {
+      setCurrentRole(saved)
+    }
+  }, [])
 
   const [mobileOpen, setMobileOpen] = React.useState(false)
 
@@ -342,5 +351,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </div>
+  )
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <React.Suspense fallback={<div className="flex min-h-screen bg-background items-center justify-center" />}>
+      <AppShellContent>{children}</AppShellContent>
+    </React.Suspense>
   )
 }

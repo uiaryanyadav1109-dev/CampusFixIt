@@ -17,7 +17,7 @@ export type SessionUser = {
 }
 
 /**
- * Actions that map to the permission matrix in docs/PRD.md.
+ * Actions that map to the permission matrix in docs/PRD.md and system security policies.
  */
 export type Action =
   | 'report:create'
@@ -31,10 +31,33 @@ export type Action =
   | 'report:upload_after' // scope checked via resource
   | 'report:reopen' // scope checked via resource
   | 'report:comment' // scope checked via resource
+  | 'report:close'
   | 'master_data:manage'
   | 'analytics:view' // scope checked via resource
   | 'user:manage'
   | 'user:view'
+  | 'audit:view'
+  | 'community:create'
+  | 'community:moderate'
+  // Granular dot-notation aliases
+  | 'reports.create'
+  | 'reports.view.own'
+  | 'reports.view.assigned'
+  | 'reports.view.department'
+  | 'reports.view.all'
+  | 'reports.verify'
+  | 'reports.assign'
+  | 'reports.update_status'
+  | 'reports.close'
+  | 'users.view'
+  | 'users.manage'
+  | 'roles.assign'
+  | 'analytics.view.department'
+  | 'analytics.view.global'
+  | 'community.create'
+  | 'community.moderate'
+  | 'campus.manage'
+  | 'audit.view'
 
 /**
  * Resource context for scope-aware checks.
@@ -138,23 +161,69 @@ export function can(user: SessionUser, action: Action, resource?: Resource): boo
       }
       return false
 
-    // ------------------------------------------------------------------ master data
+    // ------------------------------------------------------------------ close
+    case 'report:close':
+    case 'reports.close':
+      if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true
+      if (role === 'REPORTER') {
+        if (!resource?.reporterId) return false
+        return resource.reporterId === userId
+      }
+      return false
+
+    // ------------------------------------------------------------------ master data & campus manage
     case 'master_data:manage':
+    case 'campus.manage':
       return role === 'SUPER_ADMIN'
 
     // ------------------------------------------------------------------ analytics
     case 'analytics:view':
-      if (role === 'SUPER_ADMIN') return true
-      if (role === 'ADMIN') return true // scoped by dept in query
-      return false
+    case 'analytics.view.department':
+      return role === 'ADMIN' || role === 'SUPER_ADMIN'
+    case 'analytics.view.global':
+      return role === 'SUPER_ADMIN'
 
-    // ------------------------------------------------------------------ user manage
+    // ------------------------------------------------------------------ user manage & roles
     case 'user:manage':
+    case 'users.manage':
+    case 'roles.assign':
       return role === 'SUPER_ADMIN'
 
     // ------------------------------------------------------------------ user view (list)
     case 'user:view':
+    case 'users.view':
       return role === 'ADMIN' || role === 'SUPER_ADMIN'
+
+    // ------------------------------------------------------------------ audit
+    case 'audit:view':
+    case 'audit.view':
+      return role === 'SUPER_ADMIN'
+
+    // ------------------------------------------------------------------ community
+    case 'community:create':
+    case 'community.create':
+      return true // all active users
+    case 'community:moderate':
+    case 'community.moderate':
+      return role === 'ADMIN' || role === 'SUPER_ADMIN'
+
+    // ------------------------------------------------------------------ dot-notation aliases
+    case 'reports.create':
+      return can(user, 'report:create', resource)
+    case 'reports.view.own':
+      return can(user, 'report:view_own', resource)
+    case 'reports.view.all':
+      return can(user, 'report:view_all', resource)
+    case 'reports.view.assigned':
+      return role === 'STAFF' ? resource?.assigneeId === userId : role === 'ADMIN' || role === 'SUPER_ADMIN'
+    case 'reports.view.department':
+      return role === 'SUPER_ADMIN' || (role === 'ADMIN' && (!resource?.departmentId || resource.departmentId === departmentId))
+    case 'reports.verify':
+      return can(user, 'report:verify', resource)
+    case 'reports.assign':
+      return can(user, 'report:assign', resource)
+    case 'reports.update_status':
+      return can(user, 'report:status_update', resource)
 
     default:
       return false

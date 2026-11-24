@@ -16,7 +16,8 @@ import {
   Settings, 
   LogIn, 
   LogOut, 
-  User as UserIcon 
+  User as UserIcon,
+  MessageSquareShare
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/ThemeToggle"
@@ -31,6 +32,7 @@ type NavItem = {
 }
 
 const ALL_NAV_LINKS: NavItem[] = [
+  { href: "/community", label: "Campus Feed", icon: MessageSquareShare },
   { href: "/report/new", label: "Report Damage", icon: PlusCircle },
   { href: "/my-reports", label: "My Reports", icon: FileText },
   { href: "/staff/tasks", label: "Staff Tasks", icon: ListTodo, roles: ["STAFF", "ADMIN", "SUPER_ADMIN"] },
@@ -58,7 +60,7 @@ function RoleBadge({ role }: { role: Role }) {
   const label = role.replace("_", " ")
 
   return (
-    <span className={cn("text-[10px] font-semibold px-2 py-0.5 rounded-full border tracking-wide uppercase shadow-2xs", badgeClasses[role])}>
+    <span className={cn("inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full border tracking-wide uppercase leading-none shadow-2xs", badgeClasses[role])}>
       {label}
     </span>
   )
@@ -155,8 +157,8 @@ export function AppHeader() {
             <div className="h-8 w-20 rounded-lg bg-muted animate-pulse" />
           ) : session ? (
             <div className="hidden sm:flex items-center gap-2.5">
-              <div className="flex flex-col items-end">
-                <span className="text-xs font-semibold text-foreground line-clamp-1 max-w-[140px]">
+              <div className="flex items-center gap-2 rounded-full border border-border/80 bg-muted/40 py-1 pl-3 pr-2 shadow-2xs">
+                <span className="text-xs font-semibold text-foreground max-w-[180px] truncate">
                   {sessionUser?.name || sessionUser?.email || "Campus User"}
                 </span>
                 {userRole && <RoleBadge role={userRole} />}

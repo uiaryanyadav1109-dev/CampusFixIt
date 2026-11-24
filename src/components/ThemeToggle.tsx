@@ -6,6 +6,17 @@ import { Button } from "@/components/ui/button"
 
 export function ThemeToggle() {
   const [theme, setTheme] = React.useState<"light" | "dark">("light")
+  const [mounted, setMounted] = React.useState(false)
+
+  React.useEffect(() => {
+    setMounted(true)
+    const isDark = document.documentElement.classList.contains("dark") || 
+      localStorage.getItem("campusfixit-theme") === "dark"
+    if (isDark) {
+      setTheme("dark")
+      document.documentElement.classList.add("dark")
+    }
+  }, [])
 
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light"
