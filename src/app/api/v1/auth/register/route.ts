@@ -35,6 +35,26 @@ export async function POST(request: Request) {
       }
     }
 
+    // Verify or resolve department if provided
+    let validDepartmentId: string | null = null
+    if (departmentId) {
+      try {
+        const dept = await db.department.findFirst({
+          where: {
+            OR: [
+              { id: departmentId },
+              { name: { equals: departmentId, mode: 'insensitive' } },
+            ],
+          },
+        })
+        if (dept) {
+          validDepartmentId = dept.id
+        }
+      } catch (deptErr) {
+        console.warn('[register] Department lookup skipped:', deptErr)
+      }
+    }
+
     // Hash password securely
     const passwordHash = await hashPassword(password)
 
@@ -46,7 +66,7 @@ export async function POST(request: Request) {
         campusId: campusId ? campusId.trim() : null,
         passwordHash,
         role: 'REPORTER', // Never allow self-grant of staff or admin
-        departmentId: departmentId || null,
+        departmentId: validDepartmentId,
         isActive: true,
         emailVerified: null,
       },

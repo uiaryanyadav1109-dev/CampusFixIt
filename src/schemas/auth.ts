@@ -19,7 +19,7 @@ export const registerSchema = z
         message: 'Registration is restricted to authorized campus email addresses (@college.edu)',
       }),
     campusId: z.string().max(50).trim().optional(),
-    departmentId: z.string().uuid('Please select a valid department').optional().nullable(),
+    departmentId: z.string().max(100).trim().optional().nullable(),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')

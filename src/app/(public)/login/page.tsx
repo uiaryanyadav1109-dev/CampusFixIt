@@ -17,7 +17,9 @@ import {
   Lock, 
   Building2, 
   KeyRound,
-  IdCard
+  IdCard,
+  Sparkles,
+  Zap
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,6 +27,46 @@ import { Select } from "@/components/ui/select"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { MOCK_DEPARTMENTS, type MockDepartment } from "@/lib/mock-data"
+import { cn } from "@/lib/utils"
+
+export const DEMO_PERSONAS = [
+  {
+    role: "REPORTER",
+    label: "Student",
+    name: "Aryan Yadav",
+    email: "student.demo@college.edu",
+    targetUrl: "/my-reports",
+    badge: "Student",
+    badgeClass: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800",
+  },
+  {
+    role: "STAFF",
+    label: "Staff",
+    name: "Ramesh Kumar",
+    email: "staff.demo@college.edu",
+    targetUrl: "/staff/tasks",
+    badge: "Maintenance",
+    badgeClass: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800",
+  },
+  {
+    role: "ADMIN",
+    label: "Admin",
+    name: "Priya Sharma",
+    email: "admin.demo@college.edu",
+    targetUrl: "/admin/reports",
+    badge: "Dept Admin",
+    badgeClass: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800",
+  },
+  {
+    role: "SUPER_ADMIN",
+    label: "Super Admin",
+    name: "Campus Super Admin",
+    email: "superadmin.demo@college.edu",
+    targetUrl: "/admin/analytics",
+    badge: "Super Admin",
+    badgeClass: "bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800",
+  },
+]
 
 function ErrorAlert({ error }: { error: string | null }) {
   if (!error) return null
@@ -76,7 +118,7 @@ function AuthContent() {
   const callbackUrl = searchParams.get("callbackUrl") || "/"
 
   const [activeTab, setActiveTab] = React.useState<"signin" | "signup" | "forgot">("signin")
-  const [loadingProvider, setLoadingProvider] = React.useState<"google" | "microsoft" | "credentials" | "register" | "forgot" | null>(null)
+  const [loadingProvider, setLoadingProvider] = React.useState<string | null>(null)
   const [authError, setAuthError] = React.useState<string | null>(null)
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null)
 
@@ -144,6 +186,35 @@ function AuthContent() {
     }
   }
 
+  // Demo 1-Click Role Sign In
+  const handleDemoSignIn = async (demo: typeof DEMO_PERSONAS[number]) => {
+    try {
+      setAuthError(null)
+      setLoadingProvider(`demo-${demo.role}`)
+      setSignInIdentifier(demo.email)
+      setSignInPassword("DemoPass2026!")
+
+      const result = await signIn("credentials", {
+        redirect: false,
+        emailOrCampusId: demo.email,
+        password: "DemoPass2026!",
+        callbackUrl: demo.targetUrl,
+      })
+
+      if (result?.error) {
+        setAuthError("Failed to initiate demo session.")
+        setLoadingProvider(null)
+      } else {
+        router.push(demo.targetUrl)
+        router.refresh()
+      }
+    } catch (err) {
+      console.error("Demo sign-in error:", err)
+      setAuthError("Failed to sign in as demo user.")
+      setLoadingProvider(null)
+    }
+  }
+
   // Register Form Submit
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -184,7 +255,11 @@ function AuthContent() {
       const data = await response.json()
 
       if (!response.ok) {
-        setAuthError(data.error?.message || "Registration failed. Please check your details.")
+        let errorMsg = data.error?.message || "Registration failed. Please check your details."
+        if (data.error?.details && Array.isArray(data.error.details) && data.error.details.length > 0) {
+          errorMsg = data.error.details.map((d: { message: string }) => d.message).join(" • ")
+        }
+        setAuthError(errorMsg)
         setLoadingProvider(null)
         return
       }
@@ -290,6 +365,54 @@ function AuthContent() {
         {/* -------------------- TAB 1: SIGN IN -------------------- */}
         {activeTab === "signin" && (
           <div className="space-y-4">
+            {/* Direct Demo Access Box */}
+            <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary/5 via-card to-accent/5 p-3.5 space-y-2.5 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  <span>Direct Demo Login</span>
+                </div>
+                <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 flex items-center gap-1">
+                  <Zap className="h-2.5 w-2.5 fill-current" />
+                  1-Click Access
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground leading-tight">
+                Click any role below to instantly enter the application with pre-configured permissions:
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {DEMO_PERSONAS.map((demo) => {
+                  const isLoading = loadingProvider === `demo-${demo.role}`
+                  return (
+                    <button
+                      key={demo.role}
+                      type="button"
+                      disabled={loadingProvider !== null}
+                      onClick={() => handleDemoSignIn(demo)}
+                      className="group flex flex-col items-start p-2.5 rounded-lg border border-border/70 bg-card hover:bg-accent/40 hover:border-primary/50 transition-all text-left shadow-2xs hover:shadow-xs disabled:opacity-60"
+                    >
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors flex items-center gap-1">
+                          {isLoading ? (
+                            <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                          ) : (
+                            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                          )}
+                          {demo.label}
+                        </span>
+                        <span className={cn("text-[9px] font-bold px-1.5 py-0.5 rounded", demo.badgeClass)}>
+                          {demo.badge}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-muted-foreground truncate w-full">
+                        {demo.email}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
             {/* OAuth SSO Buttons */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <Button
@@ -468,9 +591,23 @@ function AuthContent() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-foreground block mb-1">
-                  Campus Email Address <span className="text-destructive">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-foreground">
+                    Campus Email Address <span className="text-destructive">*</span>
+                  </label>
+                  {signUpEmail.includes("@") && !signUpEmail.trim().toLowerCase().endsWith("@college.edu") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const localPart = signUpEmail.split("@")[0].trim()
+                        setSignUpEmail(`${localPart || "user"}@college.edu`)
+                      }}
+                      className="text-[10px] text-primary hover:underline font-semibold"
+                    >
+                      Use @college.edu
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
                   <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -482,9 +619,16 @@ function AuthContent() {
                     required
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground mt-0.5">
-                  Must be an official @college.edu institution account.
-                </p>
+                {signUpEmail && !signUpEmail.trim().toLowerCase().endsWith("@college.edu") ? (
+                  <p className="text-[10px] text-destructive font-medium mt-1 flex items-center gap-1 animate-in fade-in">
+                    <ShieldAlert className="h-3 w-3 shrink-0" />
+                    Institutional policy requires an official @college.edu account (e.g. {signUpEmail.split("@")[0] || "name"}@college.edu).
+                  </p>
+                ) : (
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                    Must be an official @college.edu institution account.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
