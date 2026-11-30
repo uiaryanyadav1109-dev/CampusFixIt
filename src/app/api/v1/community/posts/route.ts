@@ -1,6 +1,7 @@
 import { withAuth, apiSuccess, apiCreated, apiError, paginationParams, Errors } from '@/lib/api'
 import { db } from '@/lib/db'
-import { getSignedDownloadUrl } from '@/lib/storage'
+import { env } from '@/lib/env'
+import { getSignedDownloadUrl, verifyStorageKeyOwner, getLocalFile } from '@/lib/storage'
 import { getMockCommunityPosts, addMockCommunityPost } from '@/lib/community-mock-store'
 import { z } from 'zod'
 
@@ -130,22 +131,26 @@ export async function GET(request: Request) {
           total,
         })
       } catch (dbErr: any) {
-        console.warn('[GET /api/v1/community/posts] Database offline fallback:', dbErr?.message || dbErr)
-        const mockItems = getMockCommunityPosts({
-          category,
-          building,
-          sort,
-          q: search,
-          userRole: user.role,
-          currentUserId: user.id,
-        })
-        return apiSuccess({
-          items: mockItems,
-          page: 1,
-          pageSize: mockItems.length,
-          total: mockItems.length,
-          isOfflineFallback: true,
-        })
+        if (env.DEMO_MODE && env.NODE_ENV !== 'production') {
+          console.warn('[GET /api/v1/community/posts] Explicit development DEMO_MODE active')
+          const mockItems = getMockCommunityPosts({
+            category,
+            building,
+            sort,
+            q: search,
+            userRole: user.role,
+            currentUserId: user.id,
+          })
+          return apiSuccess({
+            items: mockItems,
+            page: 1,
+            pageSize: mockItems.length,
+            total: mockItems.length,
+            isOfflineFallback: true,
+          })
+        }
+        console.error('[GET /api/v1/community/posts] Database error querying discussions:', dbErr)
+        return Errors.internal()
       }
     } catch (err) {
       console.error('[GET /api/v1/community/posts] error', err)
@@ -170,6 +175,18 @@ export async function POST(request: Request) {
 
       const { title, description, category, building, locationDetails, mediaKeys } = parsed.data
 
+      // Validate media ownership and limit
+      if (mediaKeys && mediaKeys.length > 0) {
+        if (mediaKeys.length > 5) {
+          return apiError(400, 'VALIDATION_ERROR', 'Maximum 5 photos allowed')
+        }
+        for (const key of mediaKeys) {
+          if (!verifyStorageKeyOwner(user.id, key)) {
+            return Errors.forbidden()
+          }
+        }
+      }
+
       try {
         const post = await db.communityPost.create({
           data: {
@@ -180,11 +197,17 @@ export async function POST(request: Request) {
             building,
             locationDetails,
             attachments: {
-              create: mediaKeys.map((key) => ({
-                key,
-                mimeType: key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg',
-                sizeBytes: 1024 * 500,
-              })),
+              create: mediaKeys.map((key) => {
+                const local = getLocalFile(key)
+                const detectedMime = local?.mimeType || (key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg')
+                const detectedSize = local?.size || (1024 * 500)
+
+                return {
+                  key,
+                  mimeType: detectedMime,
+                  sizeBytes: detectedSize,
+                }
+              }),
             },
           },
           include: {
@@ -195,22 +218,26 @@ export async function POST(request: Request) {
 
         return apiCreated(post)
       } catch (dbErr: any) {
-        console.warn('[POST /api/v1/community/posts] Database offline fallback:', dbErr?.message || dbErr)
-        const mockPost = addMockCommunityPost({
-          title,
-          description,
-          category,
-          building,
-          locationDetails: locationDetails || null,
-          mediaKeys,
-          author: {
-            id: user.id,
-            name: user.name || 'Campus Student',
-            role: user.role,
-            department: { name: 'Campus Community' },
-          },
-        })
-        return apiCreated(mockPost)
+        if (env.DEMO_MODE && env.NODE_ENV !== 'production') {
+          console.warn('[POST /api/v1/community/posts] Explicit development DEMO_MODE active')
+          const mockPost = addMockCommunityPost({
+            title,
+            description,
+            category,
+            building,
+            locationDetails: locationDetails || null,
+            mediaKeys,
+            author: {
+              id: user.id,
+              name: user.name || 'Campus Student',
+              role: user.role,
+              department: { name: 'Campus Community' },
+            },
+          })
+          return apiCreated(mockPost)
+        }
+        console.error('[POST /api/v1/community/posts] Database error inserting post:', dbErr)
+        return Errors.internal()
       }
     } catch (err) {
       console.error('[POST /api/v1/community/posts] error', err)

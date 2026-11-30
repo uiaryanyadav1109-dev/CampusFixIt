@@ -42,9 +42,13 @@ vi.mock('@/lib/email', async (importOriginal) => {
   }
 })
 
-// Mock storage client
-vi.mock('@/lib/storage', () => ({
-  getSignedUploadUrl: vi.fn().mockResolvedValue('https://mock-storage.example.com/upload'),
-  getSignedDownloadUrl: vi.fn().mockResolvedValue('https://mock-storage.example.com/file'),
-  objectExists: vi.fn().mockResolvedValue(true),
-}))
+// Mock storage client preserving utility functions
+vi.mock('@/lib/storage', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/storage')>()
+  return {
+    ...actual,
+    getSignedUploadUrl: vi.fn().mockResolvedValue('https://mock-storage.example.com/upload'),
+    getSignedDownloadUrl: vi.fn().mockResolvedValue('https://mock-storage.example.com/file'),
+    objectExists: vi.fn().mockResolvedValue(true),
+  }
+})

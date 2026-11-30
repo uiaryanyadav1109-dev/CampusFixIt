@@ -11,6 +11,8 @@ const envSchema = z.object({
   // Database
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   DATABASE_URL_TEST: z.string().optional(),
+  DIRECT_URL: z.string().optional(),
+  DEMO_MODE: z.string().optional().transform((v) => v === 'true').pipe(z.boolean()),
 
   // Auth.js
   AUTH_SECRET: z.string().min(1, 'AUTH_SECRET is required'),
@@ -69,6 +71,11 @@ if (!parsed.success) {
 // Guard: AUTH_TEST_MODE must never be true in production
 if (parsed.data.AUTH_TEST_MODE && parsed.data.NODE_ENV === 'production') {
   throw new Error('AUTH_TEST_MODE must not be enabled in production')
+}
+
+// Guard: DEMO_MODE must never be true in production
+if (parsed.data.DEMO_MODE && parsed.data.NODE_ENV === 'production') {
+  throw new Error('DEMO_MODE must not be enabled in production')
 }
 
 export const env = parsed.data

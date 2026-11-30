@@ -118,7 +118,7 @@ export async function transitionReport(input: TransitionInput) {
             fromStatus,
             toStatus: 'CLOSED',
             changedById: null,
-            note: note || 'Automatically closed by system after 7 days in resolved status',
+            note: note || 'Automatically closed by system after 48 hours in resolved status',
           },
         })
 

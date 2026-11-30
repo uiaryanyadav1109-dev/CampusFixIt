@@ -1,10 +1,11 @@
-import { withAuth, fromZodError, apiCreated } from '@/lib/api'
+import { withAuth, fromZodError, apiCreated, apiError, Errors } from '@/lib/api'
 import { uploadSignSchema } from '@/schemas/reports'
 import { generateStorageKey, getSignedUploadUrl } from '@/lib/storage'
+import { sanitizeFilename } from '@/lib/file-validation'
 
 /**
  * POST /api/v1/uploads/sign
- * Generates a signed upload URL and storage key for client-side photograph uploading.
+ * Generates a cryptographically signed upload URL and storage key for client-side photograph uploading.
  */
 export async function POST(request: Request) {
   return withAuth(async (user) => {
@@ -17,16 +18,20 @@ export async function POST(request: Request) {
       }
 
       const { filename, mimeType } = parsed.data
-      const key = generateStorageKey(user.id, filename)
+
+      // Sanitize filename and block path traversal / executable extensions
+      const sanitized = sanitizeFilename(filename)
+      if (!sanitized.isValid) {
+        return apiError(400, 'VALIDATION_ERROR', sanitized.error || 'Invalid filename')
+      }
+
+      const key = generateStorageKey(user.id, sanitized.safeName)
       const uploadDetails = await getSignedUploadUrl(key, mimeType)
 
       return apiCreated(uploadDetails)
     } catch (err) {
       console.error('[uploads/sign] Error creating upload signature:', err)
-      return Response.json(
-        { error: { code: 'INTERNAL_ERROR', message: 'Failed to generate upload signature' } },
-        { status: 500 }
-      )
+      return Errors.internal()
     }
   })
 }

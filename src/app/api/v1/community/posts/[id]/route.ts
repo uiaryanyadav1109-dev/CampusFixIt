@@ -1,5 +1,6 @@
 import { withAuth, apiSuccess, apiError, Errors } from '@/lib/api'
 import { db } from '@/lib/db'
+import { env } from '@/lib/env'
 import { getSignedDownloadUrl } from '@/lib/storage'
 import { getMockCommunityPostById } from '@/lib/community-mock-store'
 import { z } from 'zod'
@@ -23,7 +24,8 @@ export async function GET(
   return withAuth(async (user) => {
     try {
       const { id } = await params
-      const post = await db.communityPost.findUnique({
+      try {
+        const post = await db.communityPost.findUnique({
         where: { id },
         include: {
           author: { select: { id: true, name: true, role: true, department: { select: { name: true } } } },
@@ -89,10 +91,14 @@ export async function GET(
         canEdit: post.authorId === user.id || user.role === 'SUPER_ADMIN',
       })
       } catch (dbErr: any) {
-        console.warn(`[GET /api/v1/community/posts/${id}] Database offline fallback:`, dbErr?.message || dbErr)
-        const mockPost = getMockCommunityPostById(id, user.id, user.role)
-        if (!mockPost) return Errors.notFound('Post')
-        return apiSuccess(mockPost)
+        if (env.DEMO_MODE && env.NODE_ENV !== 'production') {
+          console.warn(`[GET /api/v1/community/posts/${id}] Explicit development DEMO_MODE active`)
+          const mockPost = getMockCommunityPostById(id, user.id, user.role)
+          if (!mockPost) return Errors.notFound('Post')
+          return apiSuccess(mockPost)
+        }
+        console.error(`[GET /api/v1/community/posts/${id}] Database query error:`, dbErr)
+        return Errors.internal()
       }
     } catch (err) {
       console.error('[GET /api/v1/community/posts/:id] error', err)

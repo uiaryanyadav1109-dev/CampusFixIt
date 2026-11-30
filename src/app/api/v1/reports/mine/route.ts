@@ -1,6 +1,7 @@
 import { withAuth, apiSuccess, paginationParams, Errors } from '@/lib/api'
 import { db } from '@/lib/db'
 import { getSignedDownloadUrl } from '@/lib/storage'
+import { env } from '@/lib/env'
 import { ReportStatus } from '@prisma/client'
 import { MOCK_REPORTS } from '@/lib/mock-data'
 
@@ -85,41 +86,43 @@ export async function GET(request: Request) {
           total,
         })
       } catch (dbErr: any) {
-        console.warn('[GET /api/v1/reports/mine] Database offline fallback:', dbErr?.message || dbErr)
+        if (env.DEMO_MODE && env.NODE_ENV !== 'production') {
+          console.warn('[GET /api/v1/reports/mine] Explicit development DEMO_MODE active')
+          let fallback = MOCK_REPORTS.map((r) => ({
+            id: r.id,
+            ticketNo: r.ticketNo,
+            category: r.category,
+            description: r.description,
+            building: r.building,
+            floor: r.floor,
+            room: r.room,
+            priority: r.priority,
+            status: r.status,
+            createdAt: new Date().toISOString(),
+            dueAt: r.dueAt ? new Date(Date.now() + 86400000 * 3).toISOString() : null,
+            assigneeName: r.assigneeName || null,
+            departmentName: r.departmentName,
+            thumbnailUrl: r.photos?.[0]?.url || null,
+          }))
 
-        // Offline demo fallback when PostgreSQL is not running locally
-        let fallback = MOCK_REPORTS.map((r) => ({
-          id: r.id,
-          ticketNo: r.ticketNo,
-          category: r.category,
-          description: r.description,
-          building: r.building,
-          floor: r.floor,
-          room: r.room,
-          priority: r.priority,
-          status: r.status,
-          createdAt: new Date().toISOString(),
-          dueAt: r.dueAt ? new Date(Date.now() + 86400000 * 3).toISOString() : null,
-          assigneeName: r.assigneeName || null,
-          departmentName: r.departmentName,
-          thumbnailUrl: r.photos?.[0]?.url || null,
-        }))
-
-        if (statusParam && statusParam !== 'ALL') {
-          if (statusParam === 'ACTIVE') {
-            fallback = fallback.filter((f) => ['SUBMITTED', 'VERIFIED', 'ASSIGNED', 'IN_PROGRESS'].includes(f.status))
-          } else {
-            fallback = fallback.filter((f) => f.status === statusParam)
+          if (statusParam && statusParam !== 'ALL') {
+            if (statusParam === 'ACTIVE') {
+              fallback = fallback.filter((f) => ['SUBMITTED', 'VERIFIED', 'ASSIGNED', 'IN_PROGRESS'].includes(f.status))
+            } else {
+              fallback = fallback.filter((f) => f.status === statusParam)
+            }
           }
-        }
 
-        return apiSuccess({
-          items: fallback,
-          page,
-          pageSize,
-          total: fallback.length,
-          isOfflineFallback: true,
-        })
+          return apiSuccess({
+            items: fallback,
+            page,
+            pageSize,
+            total: fallback.length,
+            isOfflineFallback: true,
+          })
+        }
+        console.error('[GET /api/v1/reports/mine] Database error querying user reports:', dbErr)
+        return Errors.internal()
       }
     } catch (err) {
       console.error('[GET /api/v1/reports/mine] unexpected error:', err)

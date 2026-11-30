@@ -22,20 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { PageHeader } from "@/components/PageHeader"
-
-export const COMMUNITY_CATEGORIES = [
-  "All",
-  "Electrical Issues",
-  "Plumbing and Water",
-  "Classroom Problems",
-  "Furniture and Equipment",
-  "Cleanliness and Sanitation",
-  "Internet and Networking",
-  "Safety Concerns",
-  "Infrastructure",
-  "Suggestions",
-  "General Campus Discussion",
-]
+import { COMMUNITY_CATEGORIES } from "@/lib/community-categories"
 
 interface CommunityPostItem {
   id: string

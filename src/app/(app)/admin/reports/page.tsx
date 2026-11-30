@@ -20,7 +20,8 @@ import { EmptyState } from "@/components/EmptyState"
 import { MOCK_REPORTS, type MockReportDetail } from "@/lib/mock-data"
 
 export default function AdminReportsPage() {
-  const [reports, setReports] = React.useState<MockReportDetail[]>(MOCK_REPORTS)
+  const [reports, setReports] = React.useState<MockReportDetail[]>([])
+  const [isLoading, setIsLoading] = React.useState(true)
   const [searchQuery, setSearchQuery] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("ALL")
   const [priorityFilter, setPriorityFilter] = React.useState("ALL")
@@ -31,6 +32,52 @@ export default function AdminReportsPage() {
   // Pagination State
   const [currentPage, setCurrentPage] = React.useState(1)
   const pageSize = 5
+
+  // Fetch real reports from PostgreSQL via REST API
+  React.useEffect(() => {
+    let isMounted = true
+    async function loadReports() {
+      setIsLoading(true)
+      try {
+        const res = await fetch('/api/v1/reports?pageSize=100')
+        if (res.ok) {
+          const data = await res.json()
+          if (isMounted && data.items && Array.isArray(data.items)) {
+            const mapped = data.items.map((r: any) => ({
+              id: r.id,
+              ticketNo: r.ticketNo,
+              category: r.category?.name || 'General',
+              description: r.description,
+              building: r.location?.building || 'Campus',
+              floor: r.location?.floor || '',
+              room: r.location?.room || '',
+              priority: r.priority,
+              status: r.status,
+              createdAt: r.createdAt,
+              dueAt: r.dueAt || '',
+              reporterName: r.reporter?.name || 'Anonymous',
+              reporterEmail: r.reporter?.email || '',
+              assigneeName: r.assignee?.name || null,
+              departmentName: r.department?.name || 'Estates & Facilities',
+              photos: (r.media || []).map((m: any) => ({
+                id: m.id,
+                url: `/api/v1/uploads/file?key=${encodeURIComponent(m.key)}`,
+                caption: m.kind,
+              })),
+              history: r.history || [],
+            }))
+            setReports(mapped)
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load reports from database:', err)
+      } finally {
+        if (isMounted) setIsLoading(false)
+      }
+    }
+    loadReports()
+    return () => { isMounted = false }
+  }, [])
 
   const filteredAndSorted = React.useMemo(() => {
     const list = reports.filter((rep) => {
@@ -217,7 +264,11 @@ export default function AdminReportsPage() {
         </div>
 
         {/* Reports Table */}
-        {paginatedReports.length === 0 ? (
+        {isLoading ? (
+          <div className="p-8 text-center text-sm text-muted-foreground bg-card rounded-xl border border-border">
+            Loading reports directory...
+          </div>
+        ) : paginatedReports.length === 0 ? (
           <EmptyState
             title="No reports match your filters"
             description="Adjust your search criteria or clear the filters to view all records."

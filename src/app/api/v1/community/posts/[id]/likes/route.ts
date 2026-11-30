@@ -1,5 +1,6 @@
 import { withAuth, apiSuccess, apiCreated, apiError, Errors } from '@/lib/api'
 import { db } from '@/lib/db'
+import { env } from '@/lib/env'
 import { toggleMockCommunityLike } from '@/lib/community-mock-store'
 
 /**
@@ -35,10 +36,14 @@ export async function POST(
           return apiCreated({ isLiked: true, likesCount: count })
         }
       } catch (dbErr: any) {
-        console.warn(`[POST /api/v1/community/posts/${postId}/likes] Database offline fallback:`, dbErr?.message || dbErr)
-        const res = toggleMockCommunityLike(postId, user.id)
-        if (!res) return Errors.notFound('Post')
-        return apiSuccess(res)
+        if (env.DEMO_MODE && env.NODE_ENV !== 'production') {
+          console.warn(`[POST /api/v1/community/posts/${postId}/likes] Explicit development DEMO_MODE active`)
+          const res = toggleMockCommunityLike(postId, user.id)
+          if (!res) return Errors.notFound('Post')
+          return apiSuccess(res)
+        }
+        console.error(`[POST /api/v1/community/posts/${postId}/likes] Database like error:`, dbErr)
+        return Errors.internal()
       }
     } catch (err) {
       console.error('[POST /api/v1/community/posts/:id/likes] error', err)

@@ -99,6 +99,7 @@ export function isAllowedCampusEmail(email: string | null | undefined): boolean 
 
 export const authConfig: NextAuthConfig = {
   adapter: PrismaAdapter(db),
+  trustHost: true,
   session: {
     strategy: 'jwt',
     maxAge: 8 * 60 * 60, // 8 hours idle expiry (docs/SECURITY.md)

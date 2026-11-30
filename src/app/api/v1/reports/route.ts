@@ -1,9 +1,9 @@
-import { withAuth, fromZodError, apiCreated, apiSuccess, paginationParams, Errors } from '@/lib/api'
+import { withAuth, fromZodError, apiCreated, apiSuccess, paginationParams, apiError, Errors } from '@/lib/api'
 import { createReportSchema } from '@/schemas/reports'
 import { generateTicketNumber } from '@/server/ticket'
 import { db } from '@/lib/db'
 import { can, type Role } from '@/lib/permissions'
-import { getSignedDownloadUrl } from '@/lib/storage'
+import { getSignedDownloadUrl, verifyStorageKeyOwner, getLocalFile } from '@/lib/storage'
 import { sendNotificationEmail } from '@/lib/email'
 import { env } from '@/lib/env'
 import { Priority, ReportStatus } from '@prisma/client'
@@ -114,19 +114,34 @@ export async function POST(request: Request) {
 
       // 7. Attach media records if keys provided
       if (mediaKeys && mediaKeys.length > 0) {
+        if (mediaKeys.length > 5) {
+          return apiError(400, 'VALIDATION_ERROR', 'Maximum 5 photographs allowed per report')
+        }
+
+        for (const key of mediaKeys) {
+          // Verify that key is owned by the submitting user
+          if (!verifyStorageKeyOwner(user.id, key)) {
+            return Errors.forbidden()
+          }
+        }
+
         await Promise.all(
-          mediaKeys.map((key) =>
-            db.reportMedia.create({
+          mediaKeys.map((key) => {
+            const local = getLocalFile(key)
+            const detectedMime = local?.mimeType || (key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg')
+            const detectedSize = local?.size || (1024 * 500)
+
+            return db.reportMedia.create({
               data: {
                 reportId: report.id,
                 key,
                 kind: 'BEFORE',
-                mimeType: key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg',
-                sizeBytes: 1024 * 500, // standard placeholder size
+                mimeType: detectedMime,
+                sizeBytes: detectedSize,
                 uploadedById: user.id,
               },
             })
-          )
+          })
         )
       }
 
@@ -256,27 +271,31 @@ export async function GET(request: Request) {
 
         return apiSuccess({ items, page, pageSize, total })
       } catch (dbErr: any) {
-        console.warn('[reports] Database offline fallback:', dbErr?.message || dbErr)
-        let fallback = MOCK_REPORTS.map((r) => ({
-          id: r.id,
-          ticketNo: r.ticketNo,
-          category: r.category,
-          description: r.description,
-          building: r.building,
-          floor: r.floor,
-          room: r.room,
-          priority: r.priority,
-          status: r.status,
-          createdAt: new Date().toISOString(),
-          dueAt: r.dueAt ? new Date(Date.now() + 86400000 * 3).toISOString() : null,
-          reporterName: r.reporterName,
-          assigneeName: r.assigneeName || null,
-          departmentName: r.departmentName,
-        }))
-        if (status && status !== 'ALL') {
-          fallback = fallback.filter((f) => f.status === status)
+        if (env.DEMO_MODE && env.NODE_ENV !== 'production') {
+          console.warn('[reports] Explicit development DEMO_MODE active')
+          let fallback = MOCK_REPORTS.map((r) => ({
+            id: r.id,
+            ticketNo: r.ticketNo,
+            category: r.category,
+            description: r.description,
+            building: r.building,
+            floor: r.floor,
+            room: r.room,
+            priority: r.priority,
+            status: r.status,
+            createdAt: new Date().toISOString(),
+            dueAt: r.dueAt ? new Date(Date.now() + 86400000 * 3).toISOString() : null,
+            reporterName: r.reporterName,
+            assigneeName: r.assigneeName || null,
+            departmentName: r.departmentName,
+          }))
+          if (status && status !== 'ALL') {
+            fallback = fallback.filter((f) => f.status === status)
+          }
+          return apiSuccess({ items: fallback, page, pageSize, total: fallback.length, isOfflineFallback: true })
         }
-        return apiSuccess({ items: fallback, page, pageSize, total: fallback.length, isOfflineFallback: true })
+        console.error('[reports] Database error querying reports:', dbErr)
+        return Errors.internal()
       }
     } catch (err) {
       console.error('[reports] Error listing reports:', err)

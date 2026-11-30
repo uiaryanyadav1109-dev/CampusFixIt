@@ -23,28 +23,61 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MOCK_REPORTS } from "@/lib/mock-data"
 
 export function ReportDetailClient({ reportId }: { reportId: string }) {
-  const initialReport = React.useMemo(() => {
-    return MOCK_REPORTS.find((r) => r.id === reportId) ?? MOCK_REPORTS[0]
-  }, [reportId])
-
-  const [report, setReport] = React.useState(initialReport)
+  const [report, setReport] = React.useState<any>(null)
+  const [isLoading, setIsLoading] = React.useState(true)
+  const [fetchError, setFetchError] = React.useState<string | null>(null)
   const [commentText, setCommentText] = React.useState("")
-  const [comments, setComments] = React.useState([
-    {
-      id: "c-1",
-      author: "Aryan Yadav",
-      role: "Reporter",
-      text: "Water is starting to leak towards the hallway. Please prioritize if possible.",
-      time: "2 hours ago",
-    },
-    {
-      id: "c-2",
-      author: "Estates Admin",
-      role: "Admin",
-      text: "Noted. Staff has been dispatched with replacement parts.",
-      time: "1 hour ago",
-    },
-  ])
+  const [comments, setComments] = React.useState<any[]>([])
+
+  // Load genuine report details from database via API
+  React.useEffect(() => {
+    let isMounted = true
+    async function loadReport() {
+      setIsLoading(true)
+      try {
+        const res = await fetch(`/api/v1/reports/${reportId}`)
+        if (res.ok) {
+          const r = await res.json()
+          if (isMounted) {
+            setReport({
+              id: r.id,
+              ticketNo: r.ticketNo,
+              category: r.category?.name || 'General',
+              description: r.description,
+              building: r.location?.building || 'Campus',
+              floor: r.location?.floor || '',
+              room: r.location?.room || '',
+              priority: r.priority,
+              status: r.status,
+              createdAt: r.createdAt,
+              dueAt: r.dueAt || '',
+              reporterName: r.reporter?.name || 'Anonymous',
+              reporterEmail: r.reporter?.email || '',
+              assigneeName: r.assignee?.name || null,
+              departmentName: r.department?.name || 'Estates & Facilities',
+              photos: (r.media || []).map((m: any) => ({
+                id: m.id,
+                url: `/api/v1/uploads/file?key=${encodeURIComponent(m.key)}`,
+                caption: m.kind,
+              })),
+              history: r.history || [],
+            })
+            setComments(r.comments || [])
+          }
+        } else if (res.status === 404) {
+          if (isMounted) setFetchError('Report not found or not accessible.')
+        } else {
+          if (isMounted) setFetchError('Failed to load report details.')
+        }
+      } catch (err) {
+        if (isMounted) setFetchError('Network error while loading report.')
+      } finally {
+        if (isMounted) setIsLoading(false)
+      }
+    }
+    loadReport()
+    return () => { isMounted = false }
+  }, [reportId])
 
   // Reopen State
   const [reopenNote, setReopenNote] = React.useState("")
@@ -102,8 +135,28 @@ export function ReportDetailClient({ reportId }: { reportId: string }) {
     setReopenNote("")
   }
 
-  const beforePhoto = report.photos.find((p) => p.kind === "BEFORE") ?? report.photos[0] ?? null
-  const afterPhoto = report.photos.find((p) => p.kind === "AFTER") ?? null
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-muted-foreground">
+        Loading report details from database...
+      </div>
+    )
+  }
+
+  if (fetchError || !report) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16 text-center space-y-4">
+        <h2 className="text-lg font-bold text-destructive">Report Unavailable</h2>
+        <p className="text-sm text-muted-foreground">{fetchError || "The requested report could not be found."}</p>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/my-reports">Return to My Reports</Link>
+        </Button>
+      </div>
+    )
+  }
+
+  const beforePhoto = report.photos.find((p: any) => p.kind === "BEFORE") ?? report.photos[0] ?? null
+  const afterPhoto = report.photos.find((p: any) => p.kind === "AFTER") ?? null
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">

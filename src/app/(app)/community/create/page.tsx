@@ -21,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { PageHeader } from "@/components/PageHeader"
 import { CameraCaptureModal } from "@/components/CameraCaptureModal"
-import { COMMUNITY_CATEGORIES } from "../page"
+import { COMMUNITY_CATEGORIES } from "@/lib/community-categories"
 
 interface UploadedFileItem {
   id: string
@@ -34,7 +34,7 @@ export default function CreateCommunityPostPage() {
   const router = useRouter()
   const [title, setTitle] = React.useState("")
   const [description, setDescription] = React.useState("")
-  const [category, setCategory] = React.useState(COMMUNITY_CATEGORIES[1])
+  const [category, setCategory] = React.useState<string>(COMMUNITY_CATEGORIES[1])
   const [building, setBuilding] = React.useState("Academic Block A")
   const [locationDetails, setLocationDetails] = React.useState("")
   const [photos, setPhotos] = React.useState<UploadedFileItem[]>([])
@@ -230,7 +230,7 @@ export default function CreateCommunityPostPage() {
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full h-10 rounded-md border border-input bg-card px-3 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shadow-2xs"
                 >
-                  {COMMUNITY_CATEGORIES.filter((c) => c !== "All").map((c) => (
+                  {COMMUNITY_CATEGORIES.filter((c: string) => c !== "All").map((c: string) => (
                     <option key={c} value={c}>
                       {c}
                     </option>

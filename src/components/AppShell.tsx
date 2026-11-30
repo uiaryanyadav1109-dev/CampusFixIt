@@ -18,9 +18,13 @@ import {
   Building,
   Home,
   MessageSquareShare,
+  Search,
+  PanelLeftClose,
+  PanelLeft,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { Button } from "@/components/ui/button"
+import { CommandPalette } from "@/components/CommandPalette"
 import { cn } from "@/lib/utils"
 
 export type AppRole = "REPORTER" | "STAFF" | "ADMIN" | "SUPER_ADMIN"
@@ -48,6 +52,20 @@ const ALL_NAV_ITEMS: NavItem[] = [
 function AppShellContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const [mounted, setMounted] = React.useState(false)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false)
+  const [isCommandOpen, setIsCommandOpen] = React.useState(false)
+
+  // Global Keyboard listener for ⌘K / Ctrl+K
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault()
+        setIsCommandOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [])
 
   // Compute default role deterministically so server HTML and client initial render match 100%
   const getInitialRole = (): AppRole => {
@@ -100,45 +118,77 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      {/* GLOBAL COMMAND PALETTE */}
+      <CommandPalette
+        isOpen={isCommandOpen}
+        onClose={() => setIsCommandOpen(false)}
+        userRole={currentRole}
+      />
+
       {/* DESKTOP SIDEBAR */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:border-r lg:border-border lg:bg-card z-30">
+      <aside
+        className={cn(
+          "hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:border-r lg:border-border lg:bg-card z-30 transition-all duration-200 ease-in-out",
+          isSidebarCollapsed ? "lg:w-20" : "lg:w-64"
+        )}
+      >
         {/* Brand Header */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
-          <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
+          <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight overflow-hidden">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
               <Wrench className="h-5 w-5" />
             </div>
-            <div className="flex flex-col">
-              <span className="text-base font-bold leading-tight text-foreground">CampusFixIt</span>
-              <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Campus Ops</span>
-            </div>
+            {!isSidebarCollapsed && (
+              <div className="flex flex-col">
+                <span className="text-base font-bold leading-tight text-foreground">CampusFixIt</span>
+                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Campus Ops</span>
+              </div>
+            )}
           </Link>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsSidebarCollapsed((prev) => !prev)}
+            className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+            aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {isSidebarCollapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </Button>
         </div>
 
         {/* Role Preview Switcher Badge */}
-        <div className="px-4 py-3 border-b border-border bg-muted/40">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Active Role</span>
-            <span className="text-[10px] font-mono text-primary font-medium">Simulation</span>
+        {!isSidebarCollapsed ? (
+          <div className="px-4 py-3 border-b border-border bg-muted/40">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Active Role</span>
+              <span className="text-[10px] font-mono text-primary font-medium">Simulation</span>
+            </div>
+            <select
+              value={currentRole}
+              onChange={(e) => handleRoleChange(e.target.value as AppRole)}
+              className="mt-1.5 w-full h-8 rounded-md border border-input bg-card px-2 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              aria-label="Switch active demonstration role"
+            >
+              <option value="STAFF">Maintenance Staff</option>
+              <option value="ADMIN">Administrator</option>
+              <option value="SUPER_ADMIN">Super Administrator</option>
+              <option value="REPORTER">Student / Reporter</option>
+            </select>
           </div>
-          <select
-            value={currentRole}
-            onChange={(e) => handleRoleChange(e.target.value as AppRole)}
-            className="mt-1.5 w-full h-8 rounded-md border border-input bg-card px-2 text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            aria-label="Switch active demonstration role"
-          >
-            <option value="STAFF">Maintenance Staff</option>
-            <option value="ADMIN">Administrator</option>
-            <option value="SUPER_ADMIN">Super Administrator</option>
-            <option value="REPORTER">Student / Reporter</option>
-          </select>
-        </div>
+        ) : (
+          <div className="py-2.5 flex justify-center border-b border-border bg-muted/40" title={`Current: ${currentRole}`}>
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          </div>
+        )}
 
         {/* Navigation Items */}
-        <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto" aria-label="Sidebar Navigation">
-          <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Menu
-          </div>
+        <nav className="flex-1 space-y-1 px-2.5 py-4 overflow-y-auto" aria-label="Sidebar Navigation">
+          {!isSidebarCollapsed && (
+            <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Menu
+            </div>
+          )}
           {visibleNav.map((item) => {
             const Icon = item.icon
             const isActive = pathname === item.href || (item.href !== "/" && pathname?.startsWith(item.href + "/"))
@@ -146,8 +196,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                title={isSidebarCollapsed ? item.label : undefined}
                 className={cn(
-                  "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
+                  "flex items-center rounded-lg text-xs font-semibold transition-colors",
+                  isSidebarCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2",
                   isActive
                     ? "bg-primary text-primary-foreground font-bold shadow-xs"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -155,10 +207,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
                 aria-current={isActive ? "page" : undefined}
               >
                 <div className="flex items-center gap-2.5">
-                  <Icon className={cn("h-4 w-4", isActive ? "text-primary-foreground" : "text-muted-foreground")} />
-                  <span>{item.label}</span>
+                  <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary-foreground" : "text-muted-foreground")} />
+                  {!isSidebarCollapsed && <span>{item.label}</span>}
                 </div>
-                {item.badge && (
+                {!isSidebarCollapsed && item.badge && (
                   <span
                     className={cn(
                       "rounded-full px-2 py-0.5 text-[10px] font-bold",
@@ -289,7 +341,12 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       )}
 
       {/* MAIN WRAPPER */}
-      <div className="flex flex-1 flex-col lg:pl-64">
+      <div
+        className={cn(
+          "flex flex-1 flex-col transition-all duration-200 ease-in-out",
+          isSidebarCollapsed ? "lg:pl-20" : "lg:pl-64"
+        )}
+      >
         {/* STICKY TOP NAVBAR */}
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-border bg-card/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           {/* Left: Mobile trigger & Breadcrumbs */}
@@ -304,8 +361,20 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
               <Menu className="h-5 w-5" />
             </Button>
 
+            {/* Quick Command Palette Button */}
+            <button
+              onClick={() => setIsCommandOpen(true)}
+              className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 hover:bg-muted px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              title="Search and shortcuts"
+              aria-label="Open command palette"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Search & actions...</span>
+              <kbd className="hidden sm:inline px-1 py-0.2 rounded border border-border bg-card font-mono text-[9px]">⌘K</kbd>
+            </button>
+
             {/* Breadcrumb path */}
-            <nav className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Breadcrumb">
+            <nav className="hidden md:flex items-center gap-1.5 text-xs text-muted-foreground ml-2" aria-label="Breadcrumb">
               {breadcrumbs.map((crumb, idx) => {
                 const isLast = idx === breadcrumbs.length - 1
                 return (

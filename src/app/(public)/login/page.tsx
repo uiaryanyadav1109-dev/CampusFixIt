@@ -29,7 +29,7 @@ import { ThemeToggle } from "@/components/ThemeToggle"
 import { MOCK_DEPARTMENTS, type MockDepartment } from "@/lib/mock-data"
 import { cn } from "@/lib/utils"
 
-export const DEMO_PERSONAS = [
+const DEMO_PERSONAS = [
   {
     role: "REPORTER",
     label: "Student",
