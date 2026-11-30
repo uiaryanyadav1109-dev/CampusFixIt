@@ -16,6 +16,7 @@ import MicrosoftEntraID from 'next-auth/providers/microsoft-entra-id'
 import Credentials from 'next-auth/providers/credentials'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import { db } from '@/lib/db'
+import { checkRateLimit } from '@/lib/rate-limit'
 import { env } from '@/lib/env'
 import { verifyPassword } from '@/lib/password'
 import { loginSchema } from '@/schemas/auth'
@@ -97,6 +98,25 @@ export function isAllowedCampusEmail(email: string | null | undefined): boolean 
   return normalized.endsWith(`@${allowed}`)
 }
 
+/**
+ * Reports which OAuth providers are genuinely configured via environment variables.
+ * Used by /login and /signup so unconfigured SSO buttons are never displayed.
+ */
+export function getConfiguredOAuthProviders(): { google: boolean; microsoft: boolean } {
+  return {
+    google: Boolean(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET),
+    microsoft: Boolean(env.AUTH_MICROSOFT_ENTRA_ID_ID && env.AUTH_MICROSOFT_ENTRA_ID_SECRET),
+  }
+}
+
+/**
+ * Returns true if a real Resend email key is configured for transactional auth emails.
+ */
+export function isEmailDeliveryConfigured(): boolean {
+  const key = env.RESEND_API_KEY
+  return Boolean(key && key !== 'dev-resend-key' && !key.startsWith('re_dummy'))
+}
+
 export const authConfig: NextAuthConfig = {
   adapter: PrismaAdapter(db),
   trustHost: true,
@@ -123,16 +143,23 @@ export const authConfig: NextAuthConfig = {
         const { emailOrCampusId, password } = parsed.data
         const identifier = emailOrCampusId.toLowerCase().trim()
 
-        // 1. Instant Demo Access for evaluation & presentations
-        const demoUser = DEMO_ACCOUNTS[identifier]
-        if (demoUser && (password === 'DemoPass2026!' || password.length >= 8)) {
-          return {
-            id: demoUser.id,
-            name: demoUser.name,
-            email: demoUser.email,
-            role: demoUser.role,
-            departmentId: demoUser.departmentId,
-            isActive: true,
+        const rl = checkRateLimit(`login:${identifier}`, 10, 15 * 60 * 1000)
+        if (!rl.allowed) {
+          return null
+        }
+
+        // 1. Demo Access strictly gated to non-production DEMO_MODE=true with exact demo password
+        if (env.DEMO_MODE && env.NODE_ENV !== 'production') {
+          const demoUser = DEMO_ACCOUNTS[identifier]
+          if (demoUser && password === 'DemoPass2026!') {
+            return {
+              id: demoUser.id,
+              name: demoUser.name,
+              email: demoUser.email,
+              role: demoUser.role,
+              departmentId: demoUser.departmentId,
+              isActive: true,
+            }
           }
         }
 
@@ -152,6 +179,11 @@ export const authConfig: NextAuthConfig = {
 
           const isValid = await verifyPassword(password, user.passwordHash)
           if (!isValid) return null
+
+          // Require verified email when real email delivery is configured
+          if (isEmailDeliveryConfigured() && !user.emailVerified) {
+            return null
+          }
 
           return {
             id: user.id,

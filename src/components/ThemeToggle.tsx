@@ -4,29 +4,42 @@ import * as React from "react"
 import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-export function ThemeToggle() {
-  const [theme, setTheme] = React.useState<"light" | "dark">("light")
-  const [mounted, setMounted] = React.useState(false)
+const THEME_EVENT = "campusfixit-theme-change"
 
-  React.useEffect(() => {
-    setMounted(true)
-    const isDark = document.documentElement.classList.contains("dark") || 
-      localStorage.getItem("campusfixit-theme") === "dark"
-    if (isDark) {
-      setTheme("dark")
-      document.documentElement.classList.add("dark")
-    }
-  }, [])
+function subscribeTheme(callback: () => void) {
+  window.addEventListener("storage", callback)
+  window.addEventListener(THEME_EVENT, callback)
+  return () => {
+    window.removeEventListener("storage", callback)
+    window.removeEventListener(THEME_EVENT, callback)
+  }
+}
+
+function getThemeSnapshot(): "light" | "dark" {
+  if (typeof document === "undefined") return "light"
+  const stored = localStorage.getItem("theme")
+  if (stored === "dark") return "dark"
+  if (stored === "light") return "light"
+  return document.documentElement.classList.contains("dark") ? "dark" : "light"
+}
+
+export function ThemeToggle() {
+  const theme = React.useSyncExternalStore(subscribeTheme, getThemeSnapshot, () => "light")
 
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light"
-    setTheme(next)
-    localStorage.setItem("campusfixit-theme", next)
+    localStorage.setItem("theme", next)
     if (next === "dark") {
       document.documentElement.classList.add("dark")
     } else {
       document.documentElement.classList.remove("dark")
     }
+    window.dispatchEvent(new Event(THEME_EVENT))
+    fetch("/api/v1/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: next }),
+    }).catch(() => {})
   }
 
   return (

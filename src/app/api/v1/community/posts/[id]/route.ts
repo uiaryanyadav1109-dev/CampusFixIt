@@ -64,6 +64,9 @@ export async function GET(
       })
 
       if (!post) return Errors.notFound('Post')
+      if (post.status !== 'ACTIVE' && user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
+        return Errors.notFound('Post')
+      }
 
       // Resolve signed media
       const attachmentsWithUrls = await Promise.all(
@@ -122,6 +125,9 @@ export async function PATCH(
 
       const post = await db.communityPost.findUnique({ where: { id } })
       if (!post) return Errors.notFound('Post')
+      if (post.status !== 'ACTIVE' && user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
+        return Errors.notFound('Post')
+      }
 
       const isAuthor = post.authorId === user.id
       const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN'
@@ -163,6 +169,9 @@ export async function DELETE(
       const { id } = await params
       const post = await db.communityPost.findUnique({ where: { id } })
       if (!post) return Errors.notFound('Post')
+      if (post.status !== 'ACTIVE' && user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
+        return Errors.notFound('Post')
+      }
 
       const isAuthor = post.authorId === user.id
       const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN'

@@ -2,6 +2,7 @@ import { withAuth, fromZodError, apiCreated, apiError, Errors } from '@/lib/api'
 import { uploadSignSchema } from '@/schemas/reports'
 import { generateStorageKey, getSignedUploadUrl } from '@/lib/storage'
 import { sanitizeFilename } from '@/lib/file-validation'
+import { checkRateLimit } from '@/lib/rate-limit'
 
 /**
  * POST /api/v1/uploads/sign
@@ -10,6 +11,11 @@ import { sanitizeFilename } from '@/lib/file-validation'
 export async function POST(request: Request) {
   return withAuth(async (user) => {
     try {
+      const rl = checkRateLimit(`upload-sign:${user.id}`, 30, 60 * 60 * 1000)
+      if (!rl.allowed) {
+        return Errors.rateLimited()
+      }
+
       const json = await request.json()
       const parsed = uploadSignSchema.safeParse(json)
 

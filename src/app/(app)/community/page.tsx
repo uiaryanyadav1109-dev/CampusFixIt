@@ -15,7 +15,6 @@ import {
   ArrowRight,
   ShieldCheck,
   Share2,
-  Clock,
   Sparkles
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -75,12 +74,17 @@ export default function CommunityFeedPage() {
       params.set("sort", sortOption)
 
       const res = await fetch(`/api/v1/community/posts?${params.toString()}`)
+      if (!res.ok) {
+        showToast("Unable to load community feed.")
+        return
+      }
       const data = await res.json()
       if (data.items) {
         setPosts(data.items)
       }
     } catch (err) {
-      console.warn("Offline fallback for community feed:", err)
+      console.warn("Failed to load community feed:", err)
+      showToast("Unable to reach community feed.")
     } finally {
       setLoading(false)
     }
@@ -93,14 +97,21 @@ export default function CommunityFeedPage() {
   const handleToggleLike = async (postId: string) => {
     try {
       const res = await fetch(`/api/v1/community/posts/${postId}/likes`, { method: "POST" })
+      if (!res.ok) {
+        showToast("Unable to update acknowledgement.")
+        return
+      }
       const data = await res.json()
-      setPosts((prev) =>
-        prev.map((p) =>
-          p.id === postId ? { ...p, isLikedByMe: data.isLiked, likesCount: data.likesCount } : p
+      if (typeof data.isLiked === "boolean" && typeof data.likesCount === "number") {
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId ? { ...p, isLikedByMe: data.isLiked, likesCount: data.likesCount } : p
+          )
         )
-      )
+      }
     } catch (err) {
       console.error("Like toggle error:", err)
+      showToast("Unable to update acknowledgement.")
     }
   }
 

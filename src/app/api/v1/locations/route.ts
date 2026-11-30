@@ -6,6 +6,7 @@ import type { Prisma } from '@prisma/client'
 const locationQuerySchema = z.object({
   building: z.string().max(100).optional(),
   floor: z.string().max(50).optional(),
+  qrToken: z.string().max(120).optional(),
   activeOnly: z.enum(['true', 'false']).optional(),
   page: z.string().regex(/^\d+$/).optional(),
   pageSize: z.string().regex(/^\d+$/).optional(),
@@ -32,11 +33,14 @@ export async function GET(request: Request) {
         return apiError(400, 'VALIDATION_ERROR', parseResult.error.issues[0]?.message || 'Invalid query parameters')
       }
 
-      const { building, floor, activeOnly } = parseResult.data
+      const { building, floor, qrToken, activeOnly } = parseResult.data
       const hasPagination = url.searchParams.has('page') || url.searchParams.has('pageSize')
       const { page, pageSize, skip } = paginationParams(url.searchParams)
 
       const where: Prisma.LocationWhereInput = {}
+      if (qrToken) {
+        where.qrToken = qrToken
+      }
       if (building) {
         where.building = { equals: building, mode: 'insensitive' }
       }

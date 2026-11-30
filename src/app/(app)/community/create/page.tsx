@@ -9,11 +9,7 @@ import {
   Camera, 
   Trash2, 
   Loader2, 
-  Building2, 
-  Tag, 
-  AlertCircle,
-  Eye,
-  CheckCircle2
+  AlertCircle
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -42,7 +38,6 @@ export default function CreateCommunityPostPage() {
   const [isCameraOpen, setIsCameraOpen] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
-  const [isPreviewOpen, setIsPreviewOpen] = React.useState(false)
 
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const [isDragging, setIsDragging] = React.useState(false)
@@ -148,8 +143,11 @@ export default function CreateCommunityPostPage() {
 
           uploadedMediaKeys.push(signData.key)
         } catch (uploadErr) {
-          console.warn("Upload fallback for", item.file.name, uploadErr)
-          uploadedMediaKeys.push(`community/${item.file.name}`)
+          throw new Error(
+            uploadErr instanceof Error
+              ? uploadErr.message
+              : `Failed to upload ${item.file.name}. Please remove or retry the photo.`
+          )
         }
       }
 
@@ -174,9 +172,9 @@ export default function CreateCommunityPostPage() {
 
       router.push(`/community/${postData.id}`)
       router.refresh()
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Post creation error:", err)
-      setErrorMessage(err?.message || "Failed to submit post. Please try again.")
+      setErrorMessage(err instanceof Error ? err.message : "Failed to submit post. Please try again.")
       setIsSubmitting(false)
     }
   }

@@ -25,9 +25,10 @@ export async function GET(request: Request) {
       const roleParam = searchParams.get('role')
       const queryParam = searchParams.get('q')
 
-      const where: any = {}
+      const where: Record<string, unknown> = {}
 
-      if (user.role === 'ADMIN' && user.departmentId) {
+      if (user.role === 'ADMIN') {
+        if (!user.departmentId) return Errors.forbidden()
         where.departmentId = user.departmentId
       }
 

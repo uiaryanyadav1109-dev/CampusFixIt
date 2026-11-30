@@ -110,13 +110,47 @@ export function renderEmail(
 
   const badge = STATUS_BADGES[status] ?? { bg: '#EEF1E9', text: '#202923', label: status }
 
+  const escapeHtml = (value: string): string =>
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+
+  const sanitizeHttpUrl = (rawUrl: string): string => {
+    try {
+      const parsed = new URL(rawUrl)
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return escapeHtml(parsed.toString())
+      }
+    } catch {
+      // Fallback to safe relative root if URL is malformed
+    }
+    return '#'
+  }
+
+  const safeSubject = escapeHtml(subject)
+  const safeTicketNo = escapeHtml(ticketNo)
+  const safeRecipientName = escapeHtml(recipientName)
+  const safeHeadline = escapeHtml(eventHeadline)
+  const safeSummary = escapeHtml(eventSummary)
+  const safeTitle = escapeHtml(title)
+  const safeBadgeLabel = escapeHtml(badge.label)
+  const safePriority = priority ? escapeHtml(priority) : ''
+  const safeLocation = location ? escapeHtml(location) : ''
+  const safeActorName = actorName ? escapeHtml(actorName) : ''
+  const safeTimestamp = escapeHtml(timestamp)
+  const safeNote = note ? escapeHtml(note) : ''
+  const safeReportUrl = sanitizeHttpUrl(reportUrl)
+
   const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${subject}</title>
+  <title>${safeSubject}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #F7F8F4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #202923;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F7F8F4; padding: 32px 16px;">
@@ -135,7 +169,7 @@ export function renderEmail(
                     <span style="display: block; font-size: 11px; font-weight: 500; color: #EEF1E9; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px;">Campus Maintenance & Property Operations</span>
                   </td>
                   <td align="right">
-                    <span style="background-color: rgba(255, 255, 255, 0.2); color: #FFFFFF; font-size: 11px; font-family: monospace; font-weight: 600; padding: 4px 8px; border-radius: 6px;">${ticketNo}</span>
+                    <span style="background-color: rgba(255, 255, 255, 0.2); color: #FFFFFF; font-size: 11px; font-family: monospace; font-weight: 600; padding: 4px 8px; border-radius: 6px;">${safeTicketNo}</span>
                   </td>
                 </tr>
               </table>
@@ -145,67 +179,67 @@ export function renderEmail(
           <!-- Content Body -->
           <tr>
             <td style="padding: 28px 24px;">
-              <p style="margin: 0 0 16px 0; font-size: 14px; color: #68746B;">Hello <strong>${recipientName}</strong>,</p>
+              <p style="margin: 0 0 16px 0; font-size: 14px; color: #68746B;">Hello <strong>${safeRecipientName}</strong>,</p>
               
-              <h1 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 700; color: #202923; line-height: 1.3;">${eventHeadline}</h1>
-              <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #202923;">${eventSummary}</p>
+              <h1 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 700; color: #202923; line-height: 1.3;">${safeHeadline}</h1>
+              <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #202923;">${safeSummary}</p>
 
               <!-- Ticket Info Box -->
               <table role="presentation" width="100%" style="background-color: #F7F8F4; border-radius: 8px; border: 1px solid #E1E7DE; padding: 16px; margin-bottom: 24px;">
                 <tr>
                   <td style="padding-bottom: 8px; font-size: 12px; color: #68746B; width: 100px;">Issue:</td>
-                  <td style="padding-bottom: 8px; font-size: 13px; font-weight: 600; color: #202923;">${title}</td>
+                  <td style="padding-bottom: 8px; font-size: 13px; font-weight: 600; color: #202923;">${safeTitle}</td>
                 </tr>
                 <tr>
                   <td style="padding-bottom: 8px; font-size: 12px; color: #68746B;">Current Status:</td>
                   <td style="padding-bottom: 8px;">
                     <span style="background-color: ${badge.bg}; color: ${badge.text}; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-block;">
-                      ${badge.label}
+                      ${safeBadgeLabel}
                     </span>
                   </td>
                 </tr>
-                ${priority ? `
+                ${safePriority ? `
                 <tr>
                   <td style="padding-bottom: 8px; font-size: 12px; color: #68746B;">Priority:</td>
-                  <td style="padding-bottom: 8px; font-size: 13px; font-weight: 600; color: #202923;">${priority}</td>
+                  <td style="padding-bottom: 8px; font-size: 13px; font-weight: 600; color: #202923;">${safePriority}</td>
                 </tr>
                 ` : ''}
-                ${location ? `
+                ${safeLocation ? `
                 <tr>
                   <td style="padding-bottom: 8px; font-size: 12px; color: #68746B;">Location:</td>
-                  <td style="padding-bottom: 8px; font-size: 13px; color: #202923;">${location}</td>
+                  <td style="padding-bottom: 8px; font-size: 13px; color: #202923;">${safeLocation}</td>
                 </tr>
                 ` : ''}
-                ${actorName ? `
+                ${safeActorName ? `
                 <tr>
                   <td style="padding-bottom: 8px; font-size: 12px; color: #68746B;">Updated By:</td>
-                  <td style="padding-bottom: 8px; font-size: 13px; color: #202923;">${actorName}</td>
+                  <td style="padding-bottom: 8px; font-size: 13px; color: #202923;">${safeActorName}</td>
                 </tr>
                 ` : ''}
                 <tr>
                   <td style="font-size: 12px; color: #68746B;">Timestamp:</td>
-                  <td style="font-size: 12px; color: #68746B;">${timestamp}</td>
+                  <td style="font-size: 12px; color: #68746B;">${safeTimestamp}</td>
                 </tr>
               </table>
 
               <!-- Note / Feedback Quote -->
-              ${note ? `
+              ${safeNote ? `
               <div style="background-color: #EEF1E9; border-left: 4px solid #26734D; padding: 12px 16px; border-radius: 0 8px 8px 0; margin-bottom: 24px;">
                 <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #26734D; display: block; margin-bottom: 4px;">Update Notes / Remarks</span>
-                <p style="margin: 0; font-size: 13px; color: #202923; line-height: 1.5; font-style: italic;">"${note}"</p>
+                <p style="margin: 0; font-size: 13px; color: #202923; line-height: 1.5; font-style: italic;">"${safeNote}"</p>
               </div>
               ` : ''}
 
               <!-- Action Button -->
               <div style="text-align: center; margin: 32px 0 16px 0;">
-                <a href="${reportUrl}" style="background-color: #26734D; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 8px; display: inline-block;">
+                <a href="${safeReportUrl}" style="background-color: #26734D; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 8px; display: inline-block;">
                   View Report in CampusFixIt &rarr;
                 </a>
               </div>
               
               <p style="font-size: 12px; color: #68746B; text-align: center; margin: 0;">
                 Or copy and paste this secure link into your browser:<br>
-                <a href="${reportUrl}" style="color: #26734D; text-decoration: underline; word-break: break-all;">${reportUrl}</a>
+                <a href="${safeReportUrl}" style="color: #26734D; text-decoration: underline; word-break: break-all;">${safeReportUrl}</a>
               </p>
             </td>
           </tr>

@@ -2,6 +2,7 @@ import { withAuth, fromZodError, apiCreated, apiError, Errors } from '@/lib/api'
 import { db } from '@/lib/db'
 import { addCommentSchema } from '@/schemas/reports'
 import { can } from '@/lib/permissions'
+import { notifyUsers } from '@/server/notifications'
 
 /**
  * POST /api/v1/reports/:id/comments
@@ -24,7 +25,7 @@ export async function POST(
 
       const report = await db.report.findFirst({
         where: { OR: [{ id }, { ticketNo: id }] },
-        select: { id: true, reporterId: true, assigneeId: true, departmentId: true },
+        select: { id: true, ticketNo: true, reporterId: true, assigneeId: true, departmentId: true },
       })
 
       if (!report) {
@@ -59,6 +60,18 @@ export async function POST(
           user: { select: { id: true, name: true, role: true } },
         },
       })
+
+      const recipients = isInternal ? [report.assigneeId] : [report.reporterId, report.assigneeId]
+      await notifyUsers(recipients, user.id, (uid) => ({
+        userId: uid,
+        category: 'REPORT',
+        type: 'REPORT_COMMENT',
+        title: `New comment on ${report.ticketNo}`,
+        message: body.slice(0, 140),
+        entityType: 'Report',
+        entityId: report.id,
+        href: `/reports/${report.id}`,
+      }))
 
       return apiCreated(comment)
     } catch (err) {

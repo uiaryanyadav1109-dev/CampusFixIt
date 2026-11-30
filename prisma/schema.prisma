@@ -74,6 +74,9 @@ model User {
   communityComments PostComment[]
   communityLikes    PostLike[]
   communityReports  PostReport[]
+  reportDrafts      ReportDraft[]
+  settings          UserSettings?
+  notifications     Notification[]
 
   accounts Account[]
   sessions Session[]
@@ -120,18 +123,25 @@ model VerificationToken {
 }
 
 model Location {
-  id        String   @id @default(uuid())
-  building  String
-  floor     String
-  room      String
-  qrToken   String   @unique @default(uuid())   // used by v1.1 QR codes
-  isActive  Boolean  @default(true)
-  reports   Report[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                  String    @id @default(uuid())
+  building            String
+  floor               String
+  room                String
+  qrToken             String    @unique @default(uuid())   // used by v1.1 QR codes
+  isActive            Boolean   @default(true)
+  latitude            Float?
+  longitude           Float?
+  areaType            String?   // BUILDING, FACILITY, OUTDOOR, PARKING, PATHWAY, COMMON_AREA, ENTRANCE
+  coordinatesVerified Boolean   @default(false)
+  verifiedAt          DateTime?
+  verifiedById        String?
+  reports             Report[]
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   @@unique([building, floor, room])
   @@index([building])
+  @@index([coordinatesVerified])
 }
 
 model Category {
@@ -166,9 +176,10 @@ model Report {
   dueAt        DateTime?                       // set on ASSIGNED from SLA
   resolvedAt   DateTime?
   closedAt     DateTime?
-  duplicateOfId String?
-  duplicateOf  Report?      @relation("Duplicates", fields: [duplicateOfId], references: [id])
-  duplicates   Report[]     @relation("Duplicates")
+  duplicateOfId            String?
+  duplicateOf              Report?      @relation("Duplicates", fields: [duplicateOfId], references: [id])
+  duplicates               Report[]     @relation("Duplicates")
+  duplicateWarningReviewed Boolean      @default(false)
 
   media        ReportMedia[]
   assignments  Assignment[]
@@ -371,5 +382,106 @@ model PostReport {
   createdAt   DateTime      @default(now())
 
   @@index([postId])
+}
+
+// ------------------------------------------------------------------ Report Drafts & Autosave
+
+enum DraftStatus {
+  ACTIVE
+  SUBMITTED
+  DISCARDED
+}
+
+model ReportDraft {
+  id                       String            @id @default(uuid())
+  userId                   String
+  user                     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title                    String?
+  description              String?
+  categoryId               String?
+  categoryName             String?
+  building                 String?
+  floor                    String?
+  room                     String?
+  locationDirections       String?
+  facilityDetails          String?
+  priority                 Priority          @default(NORMAL)
+  currentStep              Int               @default(1)
+  status                   DraftStatus       @default(ACTIVE)
+  version                  Int               @default(1)
+  submittedReportId        String?           @unique
+  duplicateWarningReviewed Boolean           @default(false)
+  lastAutosavedAt          DateTime?
+  attachments              DraftAttachment[]
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+
+  @@index([userId, status, updatedAt])
+}
+
+model DraftAttachment {
+  id           String      @id @default(uuid())
+  draftId      String
+  draft        ReportDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  key          String
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String
+  createdAt    DateTime    @default(now())
+
+  @@index([draftId])
+}
+
+// ------------------------------------------------------------------ User Settings
+
+model UserSettings {
+  id                     String   @id @default(uuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  theme                  String   @default("system")
+  dateFormat             String   @default("locale")
+  defaultDashboard       String   @default("/dashboard")
+  reducedMotion          Boolean  @default(false)
+  highContrast           Boolean  @default(false)
+  textScale              String   @default("normal")
+  inAppNotifications     Boolean  @default(true)
+  emailNotifications     Boolean  @default(true)
+  notifyStatusUpdates    Boolean  @default(true)
+  notifyAssignments      Boolean  @default(true)
+  notifyCommunityReplies Boolean  @default(true)
+  notifySlaEscalations   Boolean  @default(true)
+  updatedAt              DateTime @updatedAt
+}
+
+// ------------------------------------------------------------------ Persistent Notifications
+
+enum NotificationCategory {
+  REPORT
+  STAFF
+  COMMUNITY
+  ADMIN
+  SECURITY
+}
+
+model Notification {
+  id         String               @id @default(uuid())
+  userId     String
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   NotificationCategory @default(REPORT)
+  type       String
+  title      String
+  message    String
+  entityType String?
+  entityId   String?
+  href       String
+  groupKey   String?
+  metadata   Json?
+  readAt     DateTime?
+  createdAt  DateTime             @default(now())
+
+  @@index([userId, readAt, createdAt])
+  @@index([userId, category, createdAt])
+  @@unique([userId, groupKey])
 }
 

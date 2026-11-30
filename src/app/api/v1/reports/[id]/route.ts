@@ -87,10 +87,22 @@ export async function GET(
 
       // Filter internal comments (only staff and admins can see internal comments)
       const isStaffOrAdmin = user.role === 'STAFF' || user.role === 'ADMIN' || user.role === 'SUPER_ADMIN'
-      const visibleComments = report.comments.filter((c) => !c.isInternal || isStaffOrAdmin)
+      const shouldRedactReporter = report.isAnonymous && !isOwner && user.role !== 'SUPER_ADMIN'
+
+      const visibleComments = report.comments
+        .filter((c) => !c.isInternal || isStaffOrAdmin)
+        .map((c) =>
+          shouldRedactReporter && c.userId === report.reporterId
+            ? { ...c, userId: 'anonymous', user: { id: 'anonymous', name: 'Anonymous Reporter', role: c.user.role } }
+            : c
+        )
 
       return apiSuccess({
         ...report,
+        reporterId: shouldRedactReporter ? 'anonymous' : report.reporterId,
+        reporter: shouldRedactReporter
+          ? { id: 'anonymous', name: 'Anonymous Reporter', email: null, campusId: null }
+          : report.reporter,
         media: signedMedia,
         comments: visibleComments,
       })

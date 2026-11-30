@@ -13,15 +13,17 @@ async function cleanOrphanedFiles() {
   const prisma = new PrismaClient()
   await prisma.$connect()
 
-  // 1. Fetch all referenced keys in database
-  const [reportMedia, postAttachments] = await Promise.all([
+  // 1. Fetch all referenced keys in database (including active/submitted drafts)
+  const [reportMedia, postAttachments, draftAttachments] = await Promise.all([
     prisma.reportMedia.findMany({ select: { key: true } }),
     prisma.postAttachment.findMany({ select: { key: true } }),
+    prisma.draftAttachment.findMany({ select: { key: true } }),
   ])
 
   const referencedKeys = new Set<string>([
     ...reportMedia.map((m) => m.key),
     ...postAttachments.map((a) => a.key),
+    ...draftAttachments.map((d) => d.key),
   ])
 
   console.log(`📊 Active references in PostgreSQL: ${referencedKeys.size} records`)

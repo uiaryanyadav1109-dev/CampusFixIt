@@ -28,6 +28,7 @@ import { calculateDueAt, type Priority } from '@/lib/sla'
 import { sendNotificationEmail } from '@/lib/email'
 import { env } from '@/lib/env'
 import type { NotificationEventType } from '@/lib/email/templates'
+import { notifyReportTransition } from '@/server/notifications'
 
 export type ReportStatus =
   | 'SUBMITTED'
@@ -181,16 +182,27 @@ export async function transitionReport(input: TransitionInput) {
         )
       }
 
-      // Verify the target assignee is an active staff user
+      // Verify the target assignee is an active staff user (and belongs to report's department for dept admins)
       const targetUser = await tx.user.findUnique({
         where: { id: assigneeId },
-        select: { id: true, role: true, isActive: true },
+        select: { id: true, role: true, departmentId: true, isActive: true },
       })
       if (!targetUser || !targetUser.isActive || (targetUser.role !== 'STAFF' && targetUser.role !== 'ADMIN' && targetUser.role !== 'SUPER_ADMIN')) {
         throw new WorkflowError(
           'VALIDATION_ERROR',
           'The specified assignee is not an active maintenance staff or admin member',
           400
+        )
+      }
+      if (
+        actor.role !== 'SUPER_ADMIN' &&
+        targetUser.role === 'STAFF' &&
+        targetUser.departmentId !== report.departmentId
+      ) {
+        throw new WorkflowError(
+          'FORBIDDEN',
+          'Cannot assign a staff member from another department',
+          403
         )
       }
 
@@ -229,10 +241,8 @@ export async function transitionReport(input: TransitionInput) {
 
       nextResolvedAt = new Date()
     } else if (fromStatus === 'RESOLVED' && toStatus === 'CLOSED') {
-      // Reporter (confirm resolution), ADMIN, SUPER_ADMIN
-      const isReporter = actor.id === report.reporterId
-      const isAdmin = actor.role === 'ADMIN' || actor.role === 'SUPER_ADMIN'
-      if (!isReporter && !isAdmin) {
+      // Reporter (confirm resolution), department ADMIN, SUPER_ADMIN
+      if (!can(actor, 'report:close', resource)) {
         throw new WorkflowError('FORBIDDEN', 'Only the reporter or administrator may close a resolved report', 403)
       }
 
@@ -328,40 +338,57 @@ export async function transitionReport(input: TransitionInput) {
     else if (toStatus === 'CLOSED') eventType = 'REPORT_CLOSED'
 
     if (eventType) {
-      // Reporter notification
+      const commonData = {
+        ticketNo: result.ticketNo,
+        title: result.category?.name || 'Property Damage',
+        status: toStatus,
+        actorName: actor?.name || 'Estates Operations',
+        note: note || undefined,
+        priority: result.priority,
+        location: `${result.location?.building || ''} ${result.location?.room || ''}`.trim() || undefined,
+        reportUrl,
+        timestamp: timestampStr,
+      }
+
       if (result.reporter?.email) {
-        recipients.push(result.reporter.email)
-      }
-
-      // Assignee notification on assignment or reopen
-      if (toStatus === 'ASSIGNED' || eventType === 'REPORT_REOPENED') {
-        if (result.assignee?.email && !recipients.includes(result.assignee.email)) {
-          recipients.push(result.assignee.email)
-        }
-      }
-
-      if (recipients.length > 0) {
         await sendNotificationEmail({
-          to: recipients,
+          to: result.reporter.email,
           event: eventType,
           data: {
-            ticketNo: result.ticketNo,
-            title: result.category?.name || 'Property Damage',
-            status: toStatus,
-            recipientName: result.reporter?.name || 'Campus Resident',
-            actorName: actor?.name || 'Estates Operations',
-            note: note || undefined,
-            priority: result.priority,
-            location: `${result.location?.building || ''} ${result.location?.room || ''}`.trim() || undefined,
-            reportUrl,
-            timestamp: timestampStr,
+            ...commonData,
+            recipientName: result.reporter.name || 'Campus Resident',
           },
-        }).catch((err) => console.warn('[workflow] Non-fatal notification error:', err))
+        }).catch((err) => console.warn('[workflow] Non-fatal reporter notification error:', err))
+      }
+
+      if (
+        (toStatus === 'ASSIGNED' || eventType === 'REPORT_REOPENED') &&
+        result.assignee?.email &&
+        result.assignee.email !== result.reporter?.email
+      ) {
+        await sendNotificationEmail({
+          to: result.assignee.email,
+          event: eventType,
+          data: {
+            ...commonData,
+            recipientName: result.assignee.name || 'Maintenance Staff',
+          },
+        }).catch((err) => console.warn('[workflow] Non-fatal assignee notification error:', err))
       }
     }
   } catch (emailErr) {
     console.warn('[workflow] Post-transition notification dispatch caught:', emailErr)
   }
+
+  await notifyReportTransition({
+    reportId: result.id,
+    ticketNo: result.ticketNo,
+    toStatus,
+    actorId: actor?.id ?? null,
+    reporterId: result.reporterId,
+    assigneeId: result.assigneeId,
+    note: note || undefined,
+  })
 
   return result
 }

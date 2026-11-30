@@ -122,18 +122,25 @@ model VerificationToken {
 }
 
 model Location {
-  id        String   @id @default(uuid())
-  building  String
-  floor     String
-  room      String
-  qrToken   String   @unique @default(uuid())   // used by v1.1 QR codes
-  isActive  Boolean  @default(true)
-  reports   Report[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                  String    @id @default(uuid())
+  building            String
+  floor               String
+  room                String
+  qrToken             String    @unique @default(uuid())   // used by v1.1 QR codes
+  isActive            Boolean   @default(true)
+  latitude            Float?
+  longitude           Float?
+  areaType            String?   // BUILDING, FACILITY, OUTDOOR, PARKING, PATHWAY, COMMON_AREA, ENTRANCE
+  coordinatesVerified Boolean   @default(false)
+  verifiedAt          DateTime?
+  verifiedById        String?
+  reports             Report[]
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   @@unique([building, floor, room])
   @@index([building])
+  @@index([coordinatesVerified])
 }
 
 model Category {

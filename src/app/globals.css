@@ -255,6 +255,15 @@ h4 { font-size: 1rem; line-height: 1.4; }
 }
 
 /* Accessibility: Reduced Motion */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
@@ -262,4 +271,17 @@ h4 { font-size: 1rem; line-height: 1.4; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Accessibility: High Contrast & Text Scale */
+.high-contrast {
+  --border: #525e56;
+  --muted-foreground: #2e3831;
+}
+.dark.high-contrast {
+  --border: #6f8476;
+  --muted-foreground: #d1ddd4;
+}
+[data-text-scale="large"] {
+  font-size: 112.5%;
 }

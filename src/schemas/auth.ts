@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { isAllowedCampusEmail } from '@/lib/auth'
 
 export const loginSchema = z.object({
-  emailOrCampusId: z.string().min(1, 'Please enter your campus email or campus ID').trim(),
-  password: z.string().min(1, 'Password is required'),
+  emailOrCampusId: z.string().min(1, 'Please enter your campus email or campus ID').max(200).trim(),
+  password: z.string().min(1, 'Password is required').max(128, 'Password cannot exceed 128 characters'),
 })
 
 export type LoginInput = z.infer<typeof loginSchema>
@@ -23,6 +23,7 @@ export const registerSchema = z
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
+      .max(128, 'Password cannot exceed 128 characters')
       .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
       .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
       .regex(/[0-9]/, 'Password must contain at least one number'),
@@ -50,6 +51,7 @@ export const resetPasswordSchema = z
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
+      .max(128, 'Password cannot exceed 128 characters')
       .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
       .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
       .regex(/[0-9]/, 'Password must contain at least one number'),

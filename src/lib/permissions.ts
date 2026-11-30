@@ -129,7 +129,11 @@ export function can(user: SessionUser, action: Action, resource?: Resource): boo
     // ------------------------------------------------------------------ status update / upload after
     case 'report:status_update':
     case 'report:upload_after':
-      if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true
+      if (role === 'SUPER_ADMIN') return true
+      if (role === 'ADMIN') {
+        if (!resource?.departmentId || !departmentId) return false
+        return resource.departmentId === departmentId
+      }
       if (role === 'STAFF') {
         // Only the assigned staff member
         if (!resource?.assigneeId) return false
@@ -139,7 +143,11 @@ export function can(user: SessionUser, action: Action, resource?: Resource): boo
 
     // ------------------------------------------------------------------ reopen
     case 'report:reopen':
-      if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true
+      if (role === 'SUPER_ADMIN') return true
+      if (role === 'ADMIN') {
+        if (!resource?.departmentId || !departmentId) return false
+        return resource.departmentId === departmentId
+      }
       if (role === 'REPORTER' || role === 'STAFF') {
         // Reporter may reopen only their own report; STAFF may not reopen
         if (role === 'STAFF') return false
@@ -150,7 +158,11 @@ export function can(user: SessionUser, action: Action, resource?: Resource): boo
 
     // ------------------------------------------------------------------ comment
     case 'report:comment':
-      if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true
+      if (role === 'SUPER_ADMIN') return true
+      if (role === 'ADMIN') {
+        if (!resource?.departmentId || !departmentId) return false
+        return resource.departmentId === departmentId
+      }
       if (role === 'STAFF') {
         if (!resource?.assigneeId) return false
         return resource.assigneeId === userId
@@ -164,7 +176,11 @@ export function can(user: SessionUser, action: Action, resource?: Resource): boo
     // ------------------------------------------------------------------ close
     case 'report:close':
     case 'reports.close':
-      if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true
+      if (role === 'SUPER_ADMIN') return true
+      if (role === 'ADMIN') {
+        if (!resource?.departmentId || !departmentId) return false
+        return resource.departmentId === departmentId
+      }
       if (role === 'REPORTER') {
         if (!resource?.reporterId) return false
         return resource.reporterId === userId

@@ -11,15 +11,11 @@ import {
   Tag,
   Pin,
   Lock,
-  Share2,
   Send,
   Loader2,
   ShieldCheck,
   Sparkles,
-  AlertTriangle,
-  Wrench,
-  CheckCircle2,
-  Trash2
+  Wrench
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -156,29 +152,41 @@ export default function CommunityPostDetailPage() {
   // Moderation toggles (Admin/SuperAdmin)
   const handleTogglePin = async () => {
     try {
-      await fetch(`/api/v1/community/posts/${postId}`, {
+      const res = await fetch(`/api/v1/community/posts/${postId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isPinned: !post.isPinned }),
       })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        showToast(body?.error?.message || "Failed to update pin status.")
+        return
+      }
       loadPost()
       showToast(post.isPinned ? "Post unpinned." : "Post pinned to top.")
     } catch (err) {
       console.error("Pin error:", err)
+      showToast("Failed to update pin status.")
     }
   }
 
   const handleToggleLock = async () => {
     try {
-      await fetch(`/api/v1/community/posts/${postId}`, {
+      const res = await fetch(`/api/v1/community/posts/${postId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isLocked: !post.isLocked }),
       })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        showToast(body?.error?.message || "Failed to update lock status.")
+        return
+      }
       loadPost()
       showToast(post.isLocked ? "Discussion unlocked." : "Discussion locked.")
     } catch (err) {
       console.error("Lock error:", err)
+      showToast("Failed to update lock status.")
     }
   }
 
@@ -186,16 +194,22 @@ export default function CommunityPostDetailPage() {
     if (!officialResponseText.trim()) return
     setIsSubmittingOfficial(true)
     try {
-      await fetch(`/api/v1/community/posts/${postId}`, {
+      const res = await fetch(`/api/v1/community/posts/${postId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ officialResponse: officialResponseText.trim() }),
       })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        showToast(body?.error?.message || "Failed to publish official response.")
+        return
+      }
       setOfficialResponseText("")
       loadPost()
       showToast("Official response published.")
     } catch (err) {
       console.error("Response error:", err)
+      showToast("Failed to publish official response.")
     } finally {
       setIsSubmittingOfficial(false)
     }

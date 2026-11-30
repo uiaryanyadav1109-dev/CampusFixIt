@@ -35,130 +35,119 @@ export async function POST(request: Request) {
         mediaKeys,
       } = parsed.data
 
-      // 1. Generate unique, human-readable ticket number
-      const ticketNo = await generateTicketNumber()
+      // 1. Pre-validate mediaKeys before any DB writes
+      if (mediaKeys && mediaKeys.length > 0) {
+        if (mediaKeys.length > 5) {
+          return apiError(400, 'VALIDATION_ERROR', 'Maximum 5 photographs allowed per report')
+        }
+        for (const key of mediaKeys) {
+          if (!verifyStorageKeyOwner(user.id, key)) {
+            return Errors.forbidden()
+          }
+        }
+      }
 
-      // 2. Resolve or find category
-      let category = await db.category.findFirst({
+      // 2. Resolve category (must exist and be active)
+      const category = await db.category.findFirst({
         where: {
+          isActive: true,
           OR: [{ id: categoryId }, { name: { equals: categoryId, mode: 'insensitive' } }],
         },
       })
 
       if (!category) {
-        // Fallback: use first active category if database has seeded categories
-        category = await db.category.findFirst({ where: { isActive: true } })
-        if (!category) {
-          category = await db.category.create({
-            data: {
-              name: categoryId.startsWith('cat-') ? 'General Maintenance' : categoryId,
-              defaultPriority: 'NORMAL',
-            },
-          })
-        }
+        return apiError(400, 'VALIDATION_ERROR', 'Selected category was not found or is inactive')
       }
 
-      // 3. Resolve or upsert Location
-      let location = await db.location.findFirst({
-        where: { building, floor, room },
-      })
+      // 3. Generate unique, human-readable ticket number
+      const ticketNo = await generateTicketNumber()
 
-      if (!location) {
-        location = await db.location.create({
-          data: {
-            building: building.trim(),
-            floor: floor.trim(),
-            room: room.trim(),
-          },
-        })
-      }
-
-      // 4. Determine department and priority
+      // 4. Determine department, priority, and formatted description
       const departmentId = category.defaultDepartmentId
       const finalPriority = (priority as Priority) || category.defaultPriority || 'NORMAL'
-
-      // Combine description with optional additional directions
       const finalDescription = locationDirections?.trim()
         ? `${description.trim()}\n\n[Location Notes: ${locationDirections.trim()}]`
         : description.trim()
 
-      // 5. Create Report record
-      const report = await db.report.create({
-        data: {
-          ticketNo,
-          reporterId: user.id,
-          categoryId: category.id,
-          locationId: location.id,
-          departmentId: departmentId || null,
-          description: finalDescription,
-          priority: finalPriority,
-          status: 'SUBMITTED',
-        },
-        include: {
-          category: true,
-          location: true,
-          department: true,
-        },
-      })
+      // 5. Persist Location (if new), Report, StatusHistory, ReportMedia, and AuditLog atomically
+      const report = await db.$transaction(async (tx) => {
+        let location = await tx.location.findFirst({
+          where: { building: building.trim(), floor: floor.trim(), room: room.trim() },
+        })
 
-      // 6. Record initial StatusHistory row
-      await db.statusHistory.create({
-        data: {
-          reportId: report.id,
-          fromStatus: null,
-          toStatus: 'SUBMITTED',
-          changedById: user.id,
-          note: 'Report submitted by reporter.',
-        },
-      })
-
-      // 7. Attach media records if keys provided
-      if (mediaKeys && mediaKeys.length > 0) {
-        if (mediaKeys.length > 5) {
-          return apiError(400, 'VALIDATION_ERROR', 'Maximum 5 photographs allowed per report')
-        }
-
-        for (const key of mediaKeys) {
-          // Verify that key is owned by the submitting user
-          if (!verifyStorageKeyOwner(user.id, key)) {
-            return Errors.forbidden()
-          }
-        }
-
-        await Promise.all(
-          mediaKeys.map((key) => {
-            const local = getLocalFile(key)
-            const detectedMime = local?.mimeType || (key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg')
-            const detectedSize = local?.size || (1024 * 500)
-
-            return db.reportMedia.create({
-              data: {
-                reportId: report.id,
-                key,
-                kind: 'BEFORE',
-                mimeType: detectedMime,
-                sizeBytes: detectedSize,
-                uploadedById: user.id,
-              },
-            })
+        if (!location) {
+          location = await tx.location.create({
+            data: {
+              building: building.trim(),
+              floor: floor.trim(),
+              room: room.trim(),
+            },
           })
-        )
-      }
+        }
 
-      // 8. Record AuditLog
-      try {
-        await db.auditLog.create({
+        const createdReport = await tx.report.create({
+          data: {
+            ticketNo,
+            reporterId: user.id,
+            categoryId: category.id,
+            locationId: location.id,
+            departmentId: departmentId || null,
+            description: finalDescription,
+            priority: finalPriority,
+            status: 'SUBMITTED',
+          },
+          include: {
+            category: true,
+            location: true,
+            department: true,
+          },
+        })
+
+        await tx.statusHistory.create({
+          data: {
+            reportId: createdReport.id,
+            fromStatus: null,
+            toStatus: 'SUBMITTED',
+            changedById: user.id,
+            note: 'Report submitted by reporter.',
+          },
+        })
+
+        if (mediaKeys && mediaKeys.length > 0) {
+          await Promise.all(
+            mediaKeys.map((key) => {
+              const local = getLocalFile(key)
+              const detectedMime =
+                local?.mimeType ||
+                (key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg')
+              const detectedSize = local?.size || 1024 * 500
+
+              return tx.reportMedia.create({
+                data: {
+                  reportId: createdReport.id,
+                  key,
+                  kind: 'BEFORE',
+                  mimeType: detectedMime,
+                  sizeBytes: detectedSize,
+                  uploadedById: user.id,
+                },
+              })
+            })
+          )
+        }
+
+        await tx.auditLog.create({
           data: {
             actorId: user.id,
             action: 'report.created',
             entity: 'Report',
-            entityId: report.id,
+            entityId: createdReport.id,
             metadata: { ticketNo, category: category.name, location: `${building} ${room}` },
           },
         })
-      } catch (auditErr) {
-        console.warn('[report] AuditLog write skipped:', auditErr)
-      }
+
+        return createdReport
+      })
 
       // 9. Dispatch Submission Notification Email (Non-blocking)
       try {
@@ -220,8 +209,11 @@ export async function GET(request: Request) {
 
       const where: Record<string, unknown> = {}
 
-      if (user.role === 'ADMIN' && user.departmentId) {
+      if (user.role === 'ADMIN') {
+        if (!user.departmentId) return Errors.forbidden()
         where.departmentId = user.departmentId
+      } else if (user.role === 'STAFF') {
+        where.assigneeId = user.id
       }
 
       const status = searchParams.get('status')

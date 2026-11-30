@@ -16,7 +16,6 @@ import {
   Check,
   X,
   AlertTriangle,
-  UploadCloud,
 } from "lucide-react"
 import { StatusChip, type ReportStatusType } from "@/components/StatusChip"
 import { PriorityBadge } from "@/components/PriorityBadge"
@@ -185,6 +184,22 @@ export default function StaffTasksPage() {
         ? `${resolutionNote.trim()} (Parts Replaced: ${partsReplaced.trim()})`
         : resolutionNote.trim()
 
+      // Attach AFTER photo before transitioning to RESOLVED (workflow requires AFTER photo)
+      if (afterPhotoKey) {
+        const mediaRes = await fetch(`/api/v1/reports/${resolvingTask.id}/media`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            key: afterPhotoKey,
+            kind: "AFTER",
+          }),
+        })
+        if (!mediaRes.ok) {
+          const mediaErr = await mediaRes.json().catch(() => ({}))
+          throw new Error(mediaErr?.error?.message || "Failed to attach AFTER photograph.")
+        }
+      }
+
       const res = await fetch(`/api/v1/reports/${resolvingTask.id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -199,18 +214,6 @@ export default function StaffTasksPage() {
         throw new Error(errJson.error?.message || "Failed to resolve work order")
       }
 
-      // Attach AFTER photo if uploaded
-      if (afterPhotoKey) {
-        await fetch(`/api/v1/reports/${resolvingTask.id}/media`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            key: afterPhotoKey,
-            kind: "AFTER",
-          }),
-        }).catch((err) => console.warn("Failed attaching AFTER media:", err))
-      }
-
       showToast("Work order marked as RESOLVED.")
       setResolvingTask(null)
       setResolutionNote("")
@@ -218,8 +221,8 @@ export default function StaffTasksPage() {
       setAfterPhotoKey(null)
       setAfterPhotoPreview(null)
       fetchTasks()
-    } catch (err: any) {
-      showToast(err.message || "Error resolving task.")
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Error resolving task.")
     } finally {
       setSubmittingResolution(false)
     }

@@ -33,14 +33,15 @@ if (!fs.existsSync(LOCAL_STORAGE_DIR)) {
  */
 export function getSafeLocalPath(key: string): string {
   // Reject keys containing directory traversal sequences
-  if (key.includes('..')) {
+  if (!key || key.includes('..')) {
     throw new Error('Path traversal detected in storage key')
   }
 
-  const fullPath = path.resolve(LOCAL_STORAGE_DIR, key)
+  const baseDir = path.resolve(LOCAL_STORAGE_DIR)
+  const fullPath = path.resolve(baseDir, key)
 
-  // Assert path stays within LOCAL_STORAGE_DIR
-  if (!fullPath.startsWith(path.resolve(LOCAL_STORAGE_DIR))) {
+  // Assert path stays strictly inside LOCAL_STORAGE_DIR
+  if (fullPath === baseDir || !fullPath.startsWith(baseDir + path.sep)) {
     throw new Error('Path traversal detected in storage key')
   }
 

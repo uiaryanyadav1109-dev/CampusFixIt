@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { env } from '@/lib/env'
@@ -8,9 +9,15 @@ import { apiError, Errors } from '@/lib/api'
 const AUTO_CLOSE_WINDOW_MS = 48 * 60 * 60 * 1000
 const BATCH_SIZE = 50
 
+function safeSecretEqual(candidate: string, expected: string): boolean {
+  const candidateHash = createHash('sha256').update(candidate).digest()
+  const expectedHash = createHash('sha256').update(expected).digest()
+  return timingSafeEqual(candidateHash, expectedHash)
+}
+
 /**
- * Validates the cron secret from Authorization header or query param.
- * Returns true if valid, false otherwise.
+ * Validates the cron secret from Authorization Bearer or x-cron-secret headers
+ * using constant-time digest comparison.
  */
 function isCronAuthorized(request: Request): boolean {
   const configuredSecret = env.CRON_SECRET || process.env.CRON_SECRET
@@ -23,21 +30,14 @@ function isCronAuthorized(request: Request): boolean {
   const authHeader = request.headers.get('authorization')
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim()
-    if (token === configuredSecret) {
+    if (token && safeSecretEqual(token, configuredSecret)) {
       return true
     }
   }
 
   // Also check x-cron-secret header for serverless schedulers
-  const cronHeader = request.headers.get('x-cron-secret')
-  if (cronHeader === configuredSecret) {
-    return true
-  }
-
-  // Check URL query param ?key=<secret> or ?secret=<secret>
-  const { searchParams } = new URL(request.url)
-  const querySecret = searchParams.get('key') || searchParams.get('secret')
-  if (querySecret === configuredSecret) {
+  const cronHeader = request.headers.get('x-cron-secret')?.trim()
+  if (cronHeader && safeSecretEqual(cronHeader, configuredSecret)) {
     return true
   }
 
@@ -169,12 +169,4 @@ export async function POST(request: Request) {
     console.error('[POST /api/cron/auto-close] unexpected error:', err)
     return Errors.internal()
   }
-}
-
-/**
- * GET /api/cron/auto-close
- * Also supports GET for schedulers that trigger via standard HTTP GET.
- */
-export async function GET(request: Request) {
-  return POST(request)
 }

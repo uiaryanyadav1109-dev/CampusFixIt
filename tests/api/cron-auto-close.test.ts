@@ -42,7 +42,7 @@ describe('T-028: Automatic Ticket Closure Cron (/api/cron/auto-close)', () => {
     expect(res.status).toBe(401)
   })
 
-  it('accepts authorization via Bearer token, x-cron-secret header, and query param', async () => {
+  it('accepts authorization via Bearer token and x-cron-secret header', async () => {
     vi.spyOn(db.report, 'findMany').mockResolvedValueOnce([])
 
     const req = new Request('http://localhost:3000/api/cron/auto-close', {
@@ -112,8 +112,11 @@ describe('T-028: Automatic Ticket Closure Cron (/api/cron/auto-close)', () => {
 
     vi.spyOn(db.report, 'findMany').mockResolvedValueOnce(mockCandidates as any)
 
-    const req = new Request(`http://localhost:3000/api/cron/auto-close?key=${testSecret}`, {
+    const req = new Request('http://localhost:3000/api/cron/auto-close', {
       method: 'POST',
+      headers: {
+        authorization: `Bearer ${testSecret}`,
+      },
     })
 
     const res = await POST(req)

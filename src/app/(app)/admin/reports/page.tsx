@@ -17,11 +17,33 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { EmptyState } from "@/components/EmptyState"
-import { MOCK_REPORTS, type MockReportDetail } from "@/lib/mock-data"
+import { ErrorState } from "@/components/ErrorState"
+import type { MockReportDetail } from "@/lib/mock-data"
+
+interface ApiReportRecord {
+  id: string
+  ticketNo: string
+  description: string
+  priority: PriorityType
+  status: ReportStatusType
+  createdAt: string
+  dueAt?: string | null
+  category?: { name?: string } | null
+  location?: { building?: string; floor?: string; room?: string } | null
+  reporter?: { name?: string; email?: string } | null
+  assignee?: { name?: string } | null
+  department?: { name?: string } | null
+  media?: Array<{ id: string; key: string; kind: string }>
+  history?: MockReportDetail["history"]
+}
 
 export default function AdminReportsPage() {
   const [reports, setReports] = React.useState<MockReportDetail[]>([])
+  const [departments, setDepartments] = React.useState<string[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
+  const [actionError, setActionError] = React.useState<string | null>(null)
+  const [verifyingId, setVerifyingId] = React.useState<string | null>(null)
   const [searchQuery, setSearchQuery] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState("ALL")
   const [priorityFilter, setPriorityFilter] = React.useState("ALL")
@@ -33,51 +55,62 @@ export default function AdminReportsPage() {
   const [currentPage, setCurrentPage] = React.useState(1)
   const pageSize = 5
 
-  // Fetch real reports from PostgreSQL via REST API
-  React.useEffect(() => {
-    let isMounted = true
-    async function loadReports() {
-      setIsLoading(true)
-      try {
-        const res = await fetch('/api/v1/reports?pageSize=100')
-        if (res.ok) {
-          const data = await res.json()
-          if (isMounted && data.items && Array.isArray(data.items)) {
-            const mapped = data.items.map((r: any) => ({
-              id: r.id,
-              ticketNo: r.ticketNo,
-              category: r.category?.name || 'General',
-              description: r.description,
-              building: r.location?.building || 'Campus',
-              floor: r.location?.floor || '',
-              room: r.location?.room || '',
-              priority: r.priority,
-              status: r.status,
-              createdAt: r.createdAt,
-              dueAt: r.dueAt || '',
-              reporterName: r.reporter?.name || 'Anonymous',
-              reporterEmail: r.reporter?.email || '',
-              assigneeName: r.assignee?.name || null,
-              departmentName: r.department?.name || 'Estates & Facilities',
-              photos: (r.media || []).map((m: any) => ({
-                id: m.id,
-                url: `/api/v1/uploads/file?key=${encodeURIComponent(m.key)}`,
-                caption: m.kind,
-              })),
-              history: r.history || [],
-            }))
-            setReports(mapped)
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load reports from database:', err)
-      } finally {
-        if (isMounted) setIsLoading(false)
+  // Fetch real reports and departments from PostgreSQL via REST API
+  const loadReports = React.useCallback(async () => {
+    setIsLoading(true)
+    setLoadError(null)
+    try {
+      const [repRes, deptRes] = await Promise.all([
+        fetch("/api/v1/reports?pageSize=100"),
+        fetch("/api/v1/departments"),
+      ])
+      if (!repRes.ok) {
+        throw new Error("Failed to load administrative reports directory.")
       }
+      const data = (await repRes.json()) as { items?: ApiReportRecord[] }
+      if (Array.isArray(data.items)) {
+        const mapped: MockReportDetail[] = data.items.map((r) => ({
+          id: r.id,
+          ticketNo: r.ticketNo,
+          category: r.category?.name || "General",
+          description: r.description,
+          building: r.location?.building || "Campus",
+          floor: r.location?.floor || "",
+          room: r.location?.room || "",
+          priority: r.priority,
+          status: r.status,
+          createdAt: r.createdAt,
+          dueAt: r.dueAt || "",
+          reporterName: r.reporter?.name || "Anonymous",
+          reporterEmail: r.reporter?.email || "",
+          assigneeName: r.assignee?.name || null,
+          departmentName: r.department?.name || "Estates & Facilities",
+          photos: (r.media || []).map((m) => ({
+            id: m.id,
+            url: `/api/v1/uploads/file?key=${encodeURIComponent(m.key)}`,
+            kind: (m.kind === "AFTER" ? "AFTER" : "BEFORE") as "BEFORE" | "AFTER",
+            caption: m.kind,
+          })),
+          history: r.history || [],
+        }))
+        setReports(mapped)
+      }
+      if (deptRes.ok) {
+        const deptData = (await deptRes.json()) as { items?: Array<{ name: string }> }
+        if (Array.isArray(deptData.items)) {
+          setDepartments(deptData.items.map((d) => d.name).sort())
+        }
+      }
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Failed to load reports from database.")
+    } finally {
+      setIsLoading(false)
     }
-    loadReports()
-    return () => { isMounted = false }
   }, [])
+
+  React.useEffect(() => {
+    void loadReports()
+  }, [loadReports])
 
   const filteredAndSorted = React.useMemo(() => {
     const list = reports.filter((rep) => {
@@ -100,7 +133,9 @@ export default function AdminReportsPage() {
 
     list.sort((a, b) => {
       if (sortBy === "createdAt") {
-        return sortOrder === "asc" ? a.id.localeCompare(b.id) : b.id.localeCompare(a.id)
+        const tA = new Date(a.createdAt).getTime()
+        const tB = new Date(b.createdAt).getTime()
+        return sortOrder === "asc" ? tA - tB : tB - tA
       }
       if (sortBy === "priority") {
         const pOrder: Record<PriorityType, number> = { CRITICAL: 4, HIGH: 3, NORMAL: 2, LOW: 1 }
@@ -127,10 +162,30 @@ export default function AdminReportsPage() {
     setCurrentPage(1)
   }
 
-  const handleVerify = (id: string) => {
-    setReports(
-      reports.map((r) => (r.id === id ? { ...r, status: "VERIFIED" as ReportStatusType } : r))
-    )
+  const handleVerify = async (id: string) => {
+    setVerifyingId(id)
+    setActionError(null)
+    try {
+      const res = await fetch(`/api/v1/reports/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          toStatus: "VERIFIED",
+          note: "Report verified by department administrator.",
+        }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(body?.error?.message || "Unable to verify report.")
+      }
+      setReports((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status: "VERIFIED" as ReportStatusType } : r))
+      )
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Unable to verify report.")
+    } finally {
+      setVerifyingId(null)
+    }
   }
 
   return (
@@ -229,12 +284,18 @@ export default function AdminReportsPage() {
                   setDepartmentFilter(e.target.value)
                   setCurrentPage(1)
                 }}
+                aria-label="Filter by department"
                 className="mt-1 text-xs"
               >
                 <option value="ALL">All Departments</option>
-                <option value="Civil & Infrastructure">Civil & Infrastructure</option>
-                <option value="Electrical & Maintenance">Electrical & Maintenance</option>
-                <option value="IT & Network Services">IT & Network Services</option>
+                {(departments.length > 0
+                  ? departments
+                  : Array.from(new Set(reports.map((r) => r.departmentName))).sort()
+                ).map((dept) => (
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
+                ))}
               </Select>
             </div>
 
@@ -263,8 +324,16 @@ export default function AdminReportsPage() {
           </div>
         </div>
 
+        {actionError && (
+          <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs font-medium text-rose-700">
+            {actionError}
+          </div>
+        )}
+
         {/* Reports Table */}
-        {isLoading ? (
+        {loadError ? (
+          <ErrorState message={loadError} onRetry={() => void loadReports()} />
+        ) : isLoading ? (
           <div className="p-8 text-center text-sm text-muted-foreground bg-card rounded-xl border border-border">
             Loading reports directory...
           </div>
@@ -276,7 +345,7 @@ export default function AdminReportsPage() {
             onAction={handleClearFilters}
           />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+          <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
             <table className="w-full text-left text-sm" aria-label="Administrative reports directory">
               <thead className="border-b border-border bg-muted/50 text-xs font-semibold uppercase text-muted-foreground">
                 <tr>
@@ -325,10 +394,11 @@ export default function AdminReportsPage() {
                         <Button
                           variant="outline"
                           size="sm"
+                          disabled={verifyingId === rep.id}
                           className="h-7 px-2 text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
-                          onClick={() => handleVerify(rep.id)}
+                          onClick={() => void handleVerify(rep.id)}
                         >
-                          Verify
+                          {verifyingId === rep.id ? "Verifying..." : "Verify"}
                         </Button>
                       )}
                       <Button variant="ghost" size="sm" asChild className="h-7 px-2 text-xs">

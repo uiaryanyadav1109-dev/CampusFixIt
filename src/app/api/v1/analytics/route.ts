@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client'
 import { withAuth, apiSuccess, Errors } from '@/lib/api'
 import { db } from '@/lib/db'
 import { isOverdue } from '@/lib/sla'
@@ -25,10 +26,11 @@ export async function GET(request: Request) {
       const toParam = searchParams.get('to')
       const departmentParam = searchParams.get('departmentId')
 
-      const where: any = {}
+      const where: Prisma.ReportWhereInput = {}
 
       // Department scope: ADMIN is restricted to own department
-      if (user.role === 'ADMIN' && user.departmentId) {
+      if (user.role === 'ADMIN') {
+        if (!user.departmentId) return Errors.forbidden()
         where.departmentId = user.departmentId
       } else if (departmentParam) {
         where.departmentId = departmentParam
